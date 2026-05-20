@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediPack — Smart Medicine Delivery</title>
+  
+  <!-- Fonts & Icons Dependencies -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+
+  <style>
+  /* ─── Reset & Base ─────────────────────────────────────── */
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0a0f1e;--bg2:#060b18;--surface:#111827;--surface2:#1a2235;
+    --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
+    --text:#e8f0fe;--text-dim:rgba(232,240,254,0.55);--text-faint:rgba(232,240,254,0.3);
+    --accent:#2dd98a;--accent-dim:rgba(45,217,138,0.12);--accent-border:rgba(45,217,138,0.3);
+    --blue:#93c5fd;--amber:#fcd34d;--pink:#f9a8d4;--red:#f87171;
+    --radius:14px;--radius-sm:10px;--radius-xs:8px;
+    --sidebar:240px;--nav:60px;
+    --ease:cubic-bezier(0.22,1,0.36,1);
+    --ease-in:cubic-bezier(0.4,0,1,1);
+  }
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);
+    min-height:100vh;overflow-x:hidden;
+  }
+  a{text-decoration:none;color:inherit}
+  button{font-family:'DM Sans',sans-serif;cursor:pointer}
+  input,select,textarea{font-family:'DM Sans',sans-serif}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}/* ─── Page System ───────────────────────────────────────── */
+  .page{display:none;opacity:0;transform:translateY(16px);transition:opacity .45s var(--ease),transform .45s var(--ease)}
+  .page.active{display:block;opacity:1;transform:none}
+  .page.slide-up{animation:slideUp .5s var(--ease) forwards}
+  @keyframes slideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+  /* ─── Scrollbar ─────────────────────────────────────────── */
+  ::-webkit-scrollbar{width:5px;height:5px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:10px}
+  /* ─── Noise texture overlay ──────────────────────────────── */
+  body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:999;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  opacity:.4;
+  }
+  /* ═══════════════════════════════════════════════════════════
+  NAVBAR (Public)
+  ═══════════════════════════════════════════════════════════ */
+  .pub-nav{
+  position:sticky;top:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:.9rem 2rem;
+  background:rgba(10,15,30,0.85);backdrop-filter:blur(20px);
+  border-bottom:.5px solid var(--border);
+  animation:navIn .6s var(--ease) both;
+  }
+  @keyframes navIn{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+  .logo{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:500;color:#b6f5d8;cursor:pointer}
+  .logo-dot{width:28px;height:28px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .3s var(--ease)}
+  .logo:hover .logo-dot{transform:scale(1.12) rotate(15deg)}
+  .nav-links{display:flex;gap:1.5rem;list-style:none}
+  .nav-links a{color:var(--text-dim);font-size:13px;font-weight:400;transition:color .2s;position:relative}
+  .nav-links a::after{content:'';position:absolute;bottom:-3px;left:0;width:0;height:1.5px;background:var(--accent);transition:width .3s var(--ease)}
+  .nav-links a:hover{color:var(--text)}
+  .nav-links a:hover::after{width:100%}
+  .nav-cta{
+  background:var(--accent);color:#0a0f1e;border:none;
+  padding:8px 18px;border-radius:20px;font-size:13px;font-weight:500;
+  transition:transform .2s var(--ease),opacity .2s;
+  }
+  .nav-cta:hover{transform:translateY(-1px);opacity:.9}
+  .nav-hamburger{display:none;flex-direction:column;gap:5px;background:none;border:none;padding:4px}
+  .nav-hamburger span{width:22px;height:1.5px;background:var(--text-dim);border-radius:2px;transition:all .3s var(--ease)}
+  .nav-hamburger.open span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
+  .nav-hamburger.open span:nth-child(2){opacity:0;transform:scaleX(0)}
+  .nav-hamburger.open span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+  .mobile-menu{
+  display:none;flex-direction:column;gap:.5rem;
+  padding:1rem 1.5rem 1.5rem;
+  background:rgba(10,15,30,0.97);backdrop-filter:blur(20px);
+  border-bottom:.5px solid var(--border);
+  position:fixed;top:var(--nav);left:0;right:0;z-index:99;
+  animation:mMenuIn .3s var(--ease);
+  }
+  @keyframes mMenuIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+  .mobile-menu a{color:var(--text-dim);font-size:15px;padding:.6rem 0;border-bottom:.5px solid var(--border);transition:color .2s}
+  .mobile-menu a:hover{color:var(--accent)}
+  .mobile-menu .nav-cta{margin-top:.5rem;text-align:center;display:block}
+  /* ─── HOMEPAGE ─────────────────────────────────────────── */
+  .hero{
+  display:grid;grid-template-columns:1fr 1fr;gap:3rem;
+  padding:5rem 2rem 4rem;align-items:center;min-height:88vh;
+  position:relative;overflow:hidden;
+  }
+  .hero::before{
+  content:'';position:absolute;top:-100px;right:-60px;
+  width:500px;height:500px;
+  background:radial-gradient(circle,rgba(45,217,138,0.06) 0%,transparent 70%);
+  pointer-events:none;animation:breathe 6s ease-in-out infinite;
+  }
+  .hero::after{
+  content:'';position:absolute;bottom:-80px;left:10%;
+  width:300px;height:300px;
+  background:radial-gradient(circle,rgba(96,165,250,0.04) 0%,transparent 70%);
+  pointer-events:none;animation:breathe 8s ease-in-out infinite reverse;
+  }
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+  .hero-left{z-index:1}
+  .hero-tag{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--accent-dim);border:.5px solid var(--accent-border);
+  color:var(--accent);font-size:12px;padding:5px 12px;border-radius:20px;
+  margin-bottom:1.5rem;animation:fadeSlideUp .6s .1s var(--ease) both;
+  }
+  .hero-h1{
+  font-family:'DM Serif Display',serif;
+  font-size:clamp(2.6rem,5vw,4.2rem);line-height:1.05;
+  margin-bottom:1.25rem;animation:fadeSlideUp .6s .2s var(--ease) both;
+  }
+  .hero-h1 em{font-style:italic;color:var(--accent)}
+  .hero-sub{
+  font-size:16px;color:var(--text-dim);line-height:1.7;
+  max-width:440px;margin-bottom:2rem;font-weight:300;
+  animation:fadeSlideUp .6s .3s var(--ease) both;
+  }
+  .hero-btns{display:flex;gap:12px;align-items:center;flex-wrap:wrap;animation:fadeSlideUp .6s .4s var(--ease) both}
+  .btn-primary{
+  background:var(--accent);color:#0a0f1e;border:none;
+  padding:13px 26px;border-radius:24px;font-size:14px;font-weight:500;
+  transition:transform .2s var(--ease),opacity .2s,box-shadow .2s;
+  display:inline-flex;align-items:center;gap:7px;
+  }
+  .btn-primary:hover{transform:translateY(-2px);opacity:.92;box-shadow:0 8px 24px rgba(45,217,138,0.25)}
+  .btn-ghost{
+  background:transparent;color:var(--text-dim);
+  border:.5px solid var(--border2);padding:13px 22px;border-radius:24px;
+  font-size:14px;font-weight:400;
+  transition:border-color .2s,color .2s,transform .2s var(--ease);
+  display:inline-flex;align-items:center;gap:7px;
+  }
+  .btn-ghost:hover{border-color:rgba(255,255,255,0.4);color:var(--text);transform:translateY(-1px)}
+  .hero-trust{
+  display:flex;gap:1.5rem;margin-top:2rem;align-items:center;
+  flex-wrap:wrap;animation:fadeSlideUp .6s .5s var(--ease) both;
+  }
+  .trust-stat strong{color:var(--text);display:block;font-size:18px;font-weight:500}
+  .trust-stat span{font-size:11px;color:var(--text-faint)}
+  .divider-v{width:.5px;height:28px;background:var(--border2)}
+  @keyframes fadeSlideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+  /* Pack card */
+  .hero-right{position:relative;display:flex;justify-content:center;align-items:center;animation:fadeSlideUp .7s .3s var(--ease) both}
+  .pack-card{
+  background:var(--surface);border:.5px solid var(--border2);
+  border-radius:20px;padding:1.5rem;width:min(260px,100%);
+  position:relative;overflow:hidden;
+  box-shadow:0 32px 80px rgba(0,0,0,0.5);
+  animation:floatCard 4s ease-in-out infinite;
+  }
+  @keyframes floatCard{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .pack-card::before{
+  content:'';position:absolute;top:-40px;right:-40px;
+  width:120px;height:120px;
+  background:radial-gradient(circle,rgba(45,217,138,0.15),transparent 70%);
+  }
+  .pack-day{font-size:11px;color:var(--text-faint);margin-bottom:.75rem;text-transform:uppercase;letter-spacing:.08em}
+  .pack-name{font-size:16px;font-weight:500;margin-bottom:1rem}
+  .sachet-row{display:flex;gap:8px;margin-bottom:1rem}
+  .sachet{
+  flex:1;height:64px;border-radius:10px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:4px;font-size:9px;font-weight:500;
+  transition:transform .2s var(--ease);cursor:default;
+  }
+  .sachet:hover{transform:translateY(-3px) scale(1.04)}
+  .s1{background:rgba(45,217,138,.12);border:.5px solid rgba(45,217,138,.3);color:var(--accent)}
+  .s2{background:rgba(96,165,250,.1);border:.5px solid rgba(96,165,250,.2);color:var(--blue)}
+  .s3{background:rgba(251,191,36,.1);border:.5px solid rgba(251,191,36,.2);color:var(--amber)}
+  .s4{background:rgba(244,114,182,.1);border:.5px solid rgba(244,114,182,.2);color:var(--pink)}
+  .sachet i{font-size:18px}
+  .pack-status{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-dim)}
+  .status-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(45,217,138,.4)}50%{opacity:.5;box-shadow:0 0 0 6px rgba(45,217,138,0)}}
+  .float-notif{
+  background:var(--surface2);border:.5px solid rgba(96,165,250,.25);
+  border-radius:12px;padding:10px 14px;
+  position:absolute;bottom:-16px;left:-28px;width:190px;
+  display:flex;gap:10px;align-items:center;
+  animation:floatCard 5s 1s ease-in-out infinite;
+  box-shadow:0 16px 40px rgba(0,0,0,.4);
+  }
+  .notif-icon{width:32px;height:32px;background:rgba(96,165,250,.12);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--blue);font-size:16px}
+  .notif-text{font-size:11px;line-height:1.4;color:var(--text-dim)}
+  .notif-text strong{color:var(--text);display:block;font-size:12px}
+  .float-badge{
+  background:var(--surface2);border:.5px solid var(--accent-border);
+  border-radius:12px;padding:10px 14px;
+  position:absolute;top:-14px;right:-20px;
+  display:flex;gap:8px;align-items:center;
+  animation:floatCard 4.5s .5s ease-in-out infinite;
+  box-shadow:0 16px 40px rgba(0,0,0,.4);
+  }
+  .badge-text{font-size:12px;color:var(--accent);font-weight:500}
+  /* Section commons */
+  .section{padding:5rem 2rem}
+  .section-label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:.75rem}
+  .section-title{font-family:'DM Serif Display',serif;font-size:clamp(1.8rem,3vw,2.5rem);line-height:1.15;margin-bottom:1rem}
+  .section-sub{font-size:15px;color:var(--text-dim);line-height:1.7;max-width:520px;font-weight:300}
+  /* How it works */
+  .how-section{background:var(--bg2);border-top:.5px solid var(--border);border-bottom:.5px solid var(--border)}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5rem;margin-top:3rem}
+  .step{position:relative;opacity:0;animation:stepIn .5s var(--ease) both}
+  .step:nth-child(1){animation-delay:.1s}
+  .step:nth-child(2){animation-delay:.2s}
+  .step:nth-child(3){animation-delay:.3s}
+  .step:nth-child(4){animation-delay:.4s}
+  @keyframes stepIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+  .step-num{font-family:'DM Serif Display',serif;font-size:3rem;color:rgba(45,217,138,.1);line-height:1;margin-bottom:.75rem}
+  .step-icon-wrap{
+  width:44px;height:44px;background:var(--accent-dim);
+  border:.5px solid var(--accent-border);border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:1rem;color:var(--accent);font-size:20px;
+  transition:transform .3s var(--ease),background .3s;
+  }
+  .step:hover .step-icon-wrap{transform:scale(1.1);background:rgba(45,217,138,.2)}
+  .step-title{font-size:14px;font-weight:500;margin-bottom:.4rem}
+  .step-desc{font-size:13px;color:var(--text-faint);line-height:1.6;font-weight:300}
+  .step-arrow{position:absolute;right:-14px;top:3.5rem;color:var(--border2);font-size:18px}
+  /* Benefits */
+  .benefits-grid{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center}
+  .benefit-list{display:flex;flex-direction:column;gap:.75rem;margin-top:2rem}
+  .benefit-item{
+  display:flex;gap:14px;padding:1rem;
+  border:.5px solid var(--border);border-radius:var(--radius);
+  transition:border-color .2s,transform .2s var(--ease),background .2s;
+  cursor:default;
+  }
+  .benefit-item:hover{border-color:var(--accent-border);transform:translateX(4px);background:rgba(45,217,138,.02)}
+  .benefit-ico{width:36px;height:36px;flex-shrink:0;background:var(--accent-dim);border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:18px}
+  .benefit-title{font-size:14px;font-weight:500;margin-bottom:3px}
+  .benefit-desc{font-size:13px;color:var(--text-faint);line-height:1.5;font-weight:300}
+  /* Adherence card */
+  .adherence-card{background:var(--surface);border:.5px solid var(--border);border-radius:20px;padding:1.5rem;box-shadow:0 24px 60px rgba(0,0,0,.4)}
+  .adh-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem}
+  .adh-title{font-size:13px;font-weight:500}
+  .adh-sub{font-size:11px;color:var(--text-faint);margin-top:2px}
+  .adh-pct{font-family:'DM Serif Display',serif;font-size:2.5rem;color:var(--accent);line-height:1}
+  .adh-pct-label{font-size:11px;color:var(--text-faint)}
+  .bar-grid{display:flex;gap:6px;align-items:flex-end;height:80px;margin-bottom:1rem}
+  .bar-col{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}
+  .bar{width:100%;border-radius:4px 4px 0 0;transition:height .6s var(--ease)}
+  .bar.taken{background:var(--accent)}
+  .bar.miss{background:rgba(255,255,255,.07)}
+  .bar-label{font-size:9px;color:var(--text-faint)}
+  .meds-row{display:flex;flex-direction:column;gap:8px;margin-top:1rem}
+  .med-item{display:flex;align-items:center;gap:10px;font-size:12px}
+  .med-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .med-name{color:var(--text-dim);flex:1}
+  .med-time{color:var(--text-faint)}
+  .med-check{color:var(--accent);font-size:14px}
+  /* Plans section */
+  .plans-section{background:var(--bg2);border-top:.5px solid var(--border)}
+  .plans-grid-home{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;margin-top:2.5rem;max-width:640px}
+  .plan-card-home{
+  border:.5px solid var(--border);border-radius:var(--radius);padding:1.5rem;
+  cursor:pointer;transition:border-color .2s,transform .2s var(--ease),background .2s;
+  position:relative;
+  }
+  .plan-card-home:hover{border-color:var(--accent-border);transform:translateY(-2px);background:rgba(45,217,138,.02)}
+  .plan-card-home.featured{border:1.5px solid var(--accent)}
+  .plan-badge-home{
+  position:absolute;top:-11px;left:50%;transform:translateX(-50%);
+  background:var(--accent);color:#0a0f1e;font-size:10px;font-weight:500;
+  padding:3px 12px;border-radius:10px;white-space:nowrap;
+  }
+  .plan-price-home{font-family:'DM Serif Display',serif;font-size:2rem;line-height:1;margin-bottom:.25rem}
+  .plan-price-home span{font-size:13px;font-weight:400;font-family:'DM Sans',sans-serif;color:var(--text-faint)}
+  .plan-feats-home{display:flex;flex-direction:column;gap:6px;margin-top:.75rem}
+  .plan-feat-home{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-dim)}
+  .plan-feat-home i{color:var(--accent);font-size:14px}
+  /* CTA Section */
+  .cta-section{padding:6rem 2rem;text-align:center;position:relative;overflow:hidden}
+  .cta-section::before{
+  content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:600px;height:300px;
+  background:radial-gradient(ellipse,rgba(45,217,138,.07),transparent 70%);
+  pointer-events:none;
+  }
+  .cta-h2{font-family:'DM Serif Display',serif;font-size:clamp(2rem,4vw,3rem);margin-bottom:1rem}
+  .cta-sub{font-size:15px;color:var(--text-dim);margin-bottom:2rem;font-weight:300}
+  /* Footer */
+  .footer{padding:1.5rem 2rem;border-top:.5px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem}
+  .footer-copy{font-size:12px;color:var(--text-faint)}
+  .footer-links{display:flex;gap:1.5rem}
+  .footer-links a{font-size:12px;color:var(--text-faint);transition:color .2s}
+  .footer-links a:hover{color:var(--accent)}
+  /* ═══════════════════════════════════════════════════════════
+  APP SHELL (Dashboard, Upload, Plans, Checkout)
+  ═══════════════════════════════════════════════════════════ */
+  .app-shell{display:grid;grid-template-columns:var(--sidebar) 1fr;min-height:100vh}
+  .sidebar{
+  border-right:.5px solid var(--border);padding:1.5rem 1rem;
+  display:flex;flex-direction:column;gap:.25rem;
+  position:sticky;top:0;height:100vh;overflow-y:auto;
+  background:rgba(6,11,24,0.6);backdrop-filter:blur(16px);
+  }
+  .sb-logo{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;color:#b6f5d8;margin-bottom:1.5rem;padding:0 .5rem;cursor:pointer}
+  .sb-section{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:rgba(232,240,254,.2);padding:.75rem .5rem .4rem}
+  .sb-item{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;
+  border-radius:10px;font-size:13px;color:var(--text-dim);
+  cursor:pointer;border:none;background:none;width:100%;text-align:left;
+  transition:background .15s,color .15s,transform .2s var(--ease);
+  position:relative;
+  }
+  .sb-item i{font-size:17px;flex-shrink:0}
+  .sb-item:hover{background:rgba(255,255,255,.04);color:rgba(232,240,254,.8);transform:translateX(2px)}
+  .sb-item.active{background:var(--accent-dim);color:var(--accent)}
+  .sb-item.active::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:60%;background:var(--accent);border-radius:0 3px 3px 0}
+  .sb-badge{margin-left:auto;background:var(--accent-dim);color:var(--accent);font-size:10px;padding:2px 7px;border-radius:10px}
+  .sb-bottom{margin-top:auto;border-top:.5px solid var(--border);padding-top:1rem}
+  .avatar{
+  border-radius:50%;background:var(--accent-dim);
+  border:.5px solid var(--accent-border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:500;color:var(--accent);flex-shrink:0;
+  }
+  .user-chip{display:flex;align-items:center;gap:10px;padding:8px 10px}
+  .user-name{font-size:13px;font-weight:500}
+  .user-role{font-size:11px;color:var(--text-faint)}
+  /* App topbar */
+  .app-main{display:flex;flex-direction:column;min-height:100vh}
+  .app-topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1.1rem 1.75rem;border-bottom:.5px solid var(--border);
+  position:sticky;top:0;z-index:10;
+  background:rgba(10,15,30,0.85);backdrop-filter:blur(16px);
+  }
+  .topbar-title{font-size:18px;font-weight:500}
+  .topbar-sub{font-size:12px;color:var(--text-faint);margin-top:2px}
+  .topbar-right{display:flex;align-items:center;gap:10px}
+  .icon-btn{
+  width:36px;height:36px;border-radius:10px;
+  background:rgba(255,255,255,.04);border:.5px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;color:var(--text-dim);font-size:17px;
+  transition:background .2s,color .2s;position:relative;
+  }
+  .icon-btn:hover{background:rgba(255,255,255,.08);color:var(--text)}
+  .notif-dot{position:absolute;top:7px;right:7px;width:7px;height:7px;background:var(--accent);border-radius:50%;animation:pulse 2s infinite}
+  .app-content{padding:1.75rem;overflow-y:auto;flex:1}
+  /* Mobile sidebar */
+  .app-mobile-bar{
+  display:none;
+  position:fixed;bottom:0;left:0;right:0;z-index:200;
+  background:rgba(10,15,30,0.95);backdrop-filter:blur(20px);
+  border-top:.5px solid var(--border);
+  padding:.5rem 1rem;
+  grid-template-columns:repeat(5,1fr);
+  }
+  .mob-item{display:flex;flex-direction:column;align-items:center;gap:3px;padding:.4rem;border:none;background:none;color:var(--text-faint);font-size:11px;cursor:pointer;transition:color .2s;border-radius:8px}
+  .mob-item i{font-size:20px}
+  .mob-item.active{color:var(--accent)}
+  /* ─── Dashboard ─────────────────────────────────────────── */
+  .stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.25rem}
+  .stat-card{
+  background:var(--surface);border:.5px solid var(--border);
+  border-radius:var(--radius);padding:1rem 1.1rem;
+  display:flex;flex-direction:column;gap:6px;
+  transition:transform .2s var(--ease),border-color .2s;
+  animation:cardIn .5s var(--ease) both;
+  }
+  .stat-card:hover{transform:translateY(-2px);border-color:var(--border2)}
+  .stat-card:nth-child(1){animation-delay:.05s}
+  .stat-card:nth-child(2){animation-delay:.1s}
+  .stat-card:nth-child(3){animation-delay:.15s}
+  .stat-card:nth-child(4){animation-delay:.2s}
+  @keyframes cardIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  .stat-icon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;margin-bottom:2px}
+  .ic-green{background:rgba(45,217,138,.1);color:var(--accent)}
+  .ic-blue{background:rgba(96,165,250,.1);color:var(--blue)}
+  .ic-amber{background:rgba(251,191,36,.1);color:var(--amber)}
+  .ic-pink{background:rgba(244,114,182,.1);color:var(--pink)}
+  .stat-val{font-size:22px;font-weight:500;line-height:1}
+  .stat-lbl{font-size:11px;color:var(--text-faint)}
+  .stat-delta{font-size:11px;color:var(--accent);display:flex;align-items:center;gap:3px}
+  .stat-delta.muted{color:var(--text-faint)}
+  .card{
+  background:var(--surface);border:.5px solid var(--border);
+  border-radius:var(--radius);padding:1.25rem;
+  animation:cardIn .5s var(--ease) both;
+  }
+  .card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+  .card-title{font-size:14px;font-weight:500}
+  .card-sub{font-size:11px;color:var(--text-faint);margin-top:2px}
+  .pill-btn{
+  background:var(--accent-dim);color:var(--accent);border:none;
+  border-radius:20px;font-size:11px;padding:4px 10px;cursor:pointer;
+  transition:background .2s;
+  }
+  .pill-btn:hover{background:rgba(45,217,138,.2)}
+  .mid-row{display:grid;grid-template-columns:1fr 320px;gap:1.25rem;margin-bottom:1.25rem}
+  .bot-row{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem}
+  /* Adherence bars */
+  .week-grid{display:flex;gap:8px;align-items:flex-end;height:100px}
+  .wday{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}
+  .wbar-wrap{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center}
+  .wbar{width:100%;border-radius:4px 4px 0 0;transition:height .6s var(--ease)}
+  .wbar.full{background:var(--accent)}
+  .wbar.partial{background:rgba(45,217,138,.3)}
+  .wbar.miss{background:rgba(255,255,255,.07)}
+  .wday-lbl{font-size:9px;color:var(--text-faint);text-transform:uppercase}
+  .wday-lbl.today{color:var(--accent)}
+  /* Today's pills */
+  .today-pills{display:flex;flex-direction:column;gap:7px}
+  .pill-row{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;
+  border:.5px solid var(--border);border-radius:10px;
+  transition:border-color .2s,transform .15s var(--ease);cursor:pointer;
+  }
+  .pill-row:hover{border-color:var(--accent-border);transform:translateX(2px)}
+  .pill-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+  .pill-info{flex:1}
+  .pill-name{font-size:13px;font-weight:500}
+  .pill-dose{font-size:11px;color:var(--text-faint)}
+  .pill-time{font-size:11px;color:var(--text-faint);margin-right:4px}
+  .pill-row.taken-row{opacity:.55}
+  .taken-icon{color:var(--accent)}
+  .pending-icon{color:rgba(232,240,254,.2)}
+  /* Orders */
+  .order-list{display:flex;flex-direction:column;gap:8px}
+  .order-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border:.5px solid var(--border);border-radius:10px;transition:border-color .2s}
+  .order-item:hover{border-color:var(--border2)}
+  .order-icon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+  .order-name{font-size:13px;font-weight:500}
+  .order-date{font-size:11px;color:var(--text-faint)}
+  .order-badge{margin-left:auto;font-size:10px;padding:3px 9px;border-radius:10px;font-weight:500;flex-shrink:0}
+  .ob-delivered{background:rgba(45,217,138,.1);color:var(--accent)}
+  .ob-shipped{background:rgba(96,165,250,.1);color:var(--blue)}
+  .ob-processing{background:rgba(251,191,36,.1);color:var(--amber)}
+  /* Rx list */
+  .rx-list{display:flex;flex-direction:column;gap:8px}
+  .rx-item{display:flex;align-items:center;gap:10px;padding:9px 11px;border:.5px solid var(--border);border-radius:10px;transition:border-color .2s}
+  .rx-item:hover{border-color:var(--border2)}
+  .rx-icon{width:30px;height:30px;border-radius:8px;background:rgba(96,165,250,.08);display:flex;align-items:center;justify-content:center;color:var(--blue);font-size:15px;flex-shrink:0}
+  .rx-name{font-size:12px;font-weight:500;flex:1}
+  .rx-date{font-size:10px;color:var(--text-faint)}
+  .rx-badge{font-size:10px;padding:2px 8px;border-radius:8px}
+  .rb-v{background:rgba(45,217,138,.1);color:var(--accent)}
+  .rb-p{background:rgba(251,191,36,.1);color:var(--amber)}
+  .rb-r{background:rgba(239,68,68,.1);color:var(--red)}
+  /* Subscription mini card */
+  .sub-card-inner{display:flex;flex-direction:column;gap:10px}
+  .renewal-bar{height:4px;background:rgba(255,255,255,.07);border-radius:2px}
+  .renewal-fill{height:100%;border-radius:2px;background:var(--accent);width:65%;transition:width 1s var(--ease)}
+  .sub-actions{display:flex;gap:8px}
+  .sub-btn{flex:1;padding:9px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;text-align:center;border:none}
+  .sb-primary{background:var(--accent);color:#0a0f1e;transition:opacity .2s}
+  .sb-primary:hover{opacity:.9}
+  .sb-ghost{background:transparent;border:.5px solid var(--border2);color:var(--text-dim);transition:border-color .2s}
+  .sb-ghost:hover{border-color:rgba(255,255,255,.35)}
+  /* ─── FORMS shared ───────────────────────────────────────── */
+  .field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+  .field label{font-size:12px;color:var(--text-dim)}
+  .field input,.field select,.field textarea{
+  background:#0d1424;border:.5px solid rgba(255,255,255,.1);
+  border-radius:var(--radius-sm);padding:10px 13px;
+  font-size:13px;color:var(--text);outline:none;width:100%;
+  transition:border-color .2s,box-shadow .2s;
+  }
+  .field input::placeholder,.field textarea::placeholder{color:rgba(232,240,254,.2)}
+  .field input:focus,.field select:focus,.field textarea:focus{
+  border-color:rgba(45,217,138,.45);
+  box-shadow:0 0 0 3px rgba(45,217,138,.07);
+  }
+  .field input.err{border-color:rgba(239,68,68,.45)}
+  .field input.valid{border-color:rgba(45,217,138,.4)}
+  .field-err{font-size:11px;color:var(--red);display:none;margin-top:2px}
+  .field-err.show{display:block}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .field-row3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+  .field select option{background:#111827}
+  .field textarea{resize:none}
+  /* ─── Registration page ──────────────────────────────────── */
+  .reg-shell{display:grid;grid-template-columns:1fr 1fr;min-height:100vh}
+  .reg-left{
+  padding:3rem 2.5rem;display:flex;flex-direction:column;justify-content:space-between;
+  border-right:.5px solid var(--border);position:relative;overflow:hidden;
+  }
+  .reg-left::before{
+  content:'';position:absolute;bottom:-80px;left:-60px;
+  width:300px;height:300px;
+  background:radial-gradient(circle,rgba(45,217,138,.08),transparent 70%);
+  pointer-events:none;
+  }
+  .reg-left-body{flex:1;display:flex;flex-direction:column;justify-content:center;padding:2rem 0}
+  .trust-list{display:flex;flex-direction:column;gap:10px}
+  .trust-item{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-dim)}
+  .trust-item i{color:var(--accent);font-size:16px}
+  .reg-right{padding:3rem 2.5rem;display:flex;flex-direction:column;justify-content:center;overflow-y:auto}
+  .form-header{margin-bottom:2rem}
+  .form-h2{font-size:22px;font-weight:500;margin-bottom:4px}
+  .form-sub{font-size:13px;color:var(--text-faint)}
+  .form-sub a{color:var(--accent)}
+  .step-bar{display:flex;gap:6px;margin-bottom:2rem}
+  .step-seg{height:3px;flex:1;border-radius:2px;background:rgba(255,255,255,.08);transition:background .3s}
+  .step-seg.active{background:var(--accent)}
+  .step-seg.done{background:rgba(45,217,138,.4)}
+  .step-label{font-size:11px;color:var(--text-faint);margin-bottom:1.25rem;text-transform:uppercase;letter-spacing:.08em}
+  .pw-wrap{position:relative}
+  .pw-wrap input{padding-right:40px}
+  .pw-toggle{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-faint);cursor:pointer;font-size:16px;display:flex;align-items:center;transition:color .2s}
+  .pw-toggle:hover{color:var(--text-dim)}
+  .strength-bar{display:flex;gap:4px;margin-top:6px}
+  .strength-seg{height:3px;flex:1;border-radius:2px;background:rgba(255,255,255,.07);transition:background .3s}
+  .radio-group{display:flex;flex-direction:column;gap:7px;margin-bottom:12px}
+  .radio-item{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  border:.5px solid var(--border);border-radius:10px;
+  cursor:pointer;transition:border-color .2s,background .2s;
+  }
+  .radio-item:hover{border-color:var(--accent-border)}
+  .radio-item.selected{border-color:var(--accent-border);background:rgba(45,217,138,.04)}
+  .radio-item input[type=radio]{accent-color:var(--accent);width:15px;height:15px;flex-shrink:0}
+  .radio-label{font-size:13px;color:var(--text-dim)}
+  .radio-label span{display:block;font-size:11px;color:var(--text-faint);margin-top:1px}
+  .phone-row{display:grid;grid-template-columns:80px 1fr;gap:8px}
+  .checkbox-group{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+  .check-item{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
+  .check-item input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);margin-top:2px;flex-shrink:0}
+  .check-text{font-size:13px;color:var(--text-dim);line-height:1.5}
+  .check-text a{color:var(--accent)}
+  .form-actions{display:flex;gap:10px;align-items:center;margin-top:1rem}
+  .btn-back{
+  background:transparent;border:.5px solid var(--border2);
+  color:var(--text-dim);padding:12px 20px;border-radius:24px;font-size:14px;
+  transition:border-color .2s;display:inline-flex;align-items:center;gap:7px;
+  }
+  .btn-back:hover{border-color:rgba(255,255,255,.35)}
+  .btn-next{
+  background:var(--accent);color:#0a0f1e;border:none;
+  padding:12px 28px;border-radius:24px;font-size:14px;font-weight:500;
+  flex:1;transition:opacity .2s,transform .15s var(--ease);
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn-next:hover{opacity:.9;transform:translateY(-1px)}
+  .success-screen{display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem 0;gap:1rem}
+  .success-screen.show{display:flex}
+  .suc-icon{width:64px;height:64px;border-radius:50%;background:var(--accent-dim);border:.5px solid var(--accent-border);display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:28px;animation:popIn .5s var(--ease) both}
+  @keyframes popIn{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+  .suc-h{font-family:'DM Serif Display',serif;font-size:1.8rem;margin-top:.5rem}
+  .suc-sub{font-size:14px;color:var(--text-faint);max-width:280px;line-height:1.6;font-weight:300}
+  .divider{display:flex;align-items:center;gap:10px;margin:1rem 0}
+  .divider-line{flex:1;height:.5px;background:var(--border)}
+  .divider-text{font-size:11px;color:var(--text-faint)}
+  /* ─── Upload Prescription ────────────────────────────────── */
+  .upload-content{display:grid;grid-template-columns:1fr 320px;gap:1.5rem}
+  .upload-area{
+  border:1.5px dashed rgba(255,255,255,.1);border-radius:var(--radius);
+  padding:2.5rem 2rem;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;text-align:center;cursor:pointer;
+  transition:border-color .2s,background .2s;min-height:200px;
+  margin-bottom:1.25rem;
+  }
+  .upload-area:hover,.upload-area.drag{border-color:var(--accent-border);background:rgba(45,217,138,.03)}
+  .upload-area.has-file{border-color:var(--accent-border);background:rgba(45,217,138,.03)}
+  .upload-icon-wrap{width:56px;height:56px;border-radius:14px;background:var(--accent-dim);border:.5px solid var(--accent-border);display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:26px;margin-bottom:1rem;transition:transform .3s var(--ease)}
+  .upload-area:hover .upload-icon-wrap{transform:translateY(-4px) scale(1.05)}
+  .upload-h{font-size:15px;font-weight:500;margin-bottom:6px}
+  .upload-sub{font-size:13px;color:var(--text-faint);font-weight:300;margin-bottom:1rem}
+  .upload-types{display:flex;gap:6px;justify-content:center}
+  .type-pill{background:rgba(255,255,255,.05);border:.5px solid var(--border);border-radius:8px;font-size:11px;padding:3px 10px;color:var(--text-faint)}
+  .btn-browse{background:var(--accent-dim);color:var(--accent);border:.5px solid var(--accent-border);padding:9px 20px;border-radius:20px;font-size:13px;font-weight:500;cursor:pointer;transition:background .15s}
+  .btn-browse:hover{background:rgba(45,217,138,.2)}
+  .file-preview{display:none;align-items:center;gap:14px;padding:14px;background:var(--surface);border:.5px solid var(--accent-border);border-radius:12px;margin-bottom:1.25rem;animation:cardIn .3s var(--ease)}
+  .file-preview.show{display:flex}
+  .file-thumb{width:44px;height:52px;border-radius:8px;background:rgba(96,165,250,.1);border:.5px solid rgba(96,165,250,.2);display:flex;align-items:center;justify-content:center;color:var(--blue);font-size:22px;flex-shrink:0}
+  .file-meta{flex:1;min-width:0}
+  .file-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .file-size{font-size:11px;color:var(--text-faint);margin-top:2px}
+  .progress-bar{height:3px;background:rgba(255,255,255,.07);border-radius:2px;margin-top:8px}
+  .progress-fill{height:100%;border-radius:2px;background:var(--accent);width:0%;transition:width .4s var(--ease)}
+  .file-remove{background:none;border:none;color:var(--text-faint);cursor:pointer;font-size:18px;padding:4px;display:flex;align-items:center;flex-shrink:0;transition:color .2s}
+  .file-remove:hover{color:var(--red)}
+  .info-card{background:var(--surface);border:.5px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:1.25rem;animation:cardIn .5s var(--ease) both}
+  .info-card-title{font-size:13px;font-weight:500;margin-bottom:.75rem;display:flex;align-items:center;gap:7px;color:rgba(232,240,254,.8)}
+  .info-card-title i{color:var(--accent);font-size:16px}
+  .info-list{display:flex;flex-direction:column;gap:8px}
+  .info-item{display:flex;gap:9px;align-items:flex-start;font-size:12px;color:var(--text-faint);line-height:1.5}
+  .info-item i{color:var(--accent);font-size:14px;margin-top:1px;flex-shrink:0}
+  .upload-success-overlay{
+  display:none;position:absolute;inset:0;background:var(--surface);
+  border-radius:var(--radius);flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:2rem;z-index:10;
+  }
+  .upload-success-overlay.show{display:flex}
+  /* ─── Subscription Plans ─────────────────────────────────── */
+  .toggle-row{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:2.5rem;flex-wrap:wrap}
+  .toggle-lbl{font-size:14px;color:var(--text-dim);transition:color .2s}
+  .toggle-lbl.active{color:var(--text);font-weight:500}
+  .toggle-wrap{width:48px;height:26px;background:var(--surface);border:.5px solid var(--border2);border-radius:13px;cursor:pointer;position:relative;transition:background .2s,border-color .2s}
+  .toggle-wrap.on{background:var(--accent-dim);border-color:var(--accent-border)}
+  .toggle-knob{width:18px;height:18px;background:var(--text);border-radius:50%;position:absolute;top:3px;left:4px;transition:left .2s var(--ease),background .2s}
+  .toggle-wrap.on .toggle-knob{left:26px;background:var(--accent)}
+  .save-badge-el{background:var(--accent-dim);border:.5px solid var(--accent-border);color:var(--accent);font-size:11px;padding:3px 10px;border-radius:20px;transition:opacity .3s}
+  .plans-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;margin-bottom:2rem}
+  .plan-card{
+  background:var(--surface);border:.5px solid var(--border);
+  border-radius:18px;padding:1.5rem;display:flex;flex-direction:column;
+  gap:1rem;position:relative;cursor:pointer;
+  transition:border-color .2s,transform .2s var(--ease),background .2s,box-shadow .2s;
+  }
+  .plan-card:hover{border-color:var(--accent-border);transform:translateY(-4px);box-shadow:0 20px 50px rgba(0,0,0,.4)}
+  .plan-card.featured{border:1.5px solid var(--accent)}
+  .plan-badge{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--accent);color:#0a0f1e;font-size:10px;font-weight:500;padding:4px 14px;border-radius:20px;white-space:nowrap}
+  .plan-icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px}
+  .pi-blue{background:rgba(96,165,250,.1);color:var(--blue)}
+  .pi-green{background:rgba(45,217,138,.1);color:var(--accent)}
+  .pi-amber{background:rgba(251,191,36,.1);color:var(--amber)}
+  .plan-name{font-size:15px;font-weight:500}
+  .plan-tagline{font-size:12px;color:var(--text-faint);font-weight:300;margin-top:2px}
+  .plan-price-row{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap}
+  .plan-price{font-family:'DM Serif Display',serif;font-size:2.2rem;line-height:1;transition:all .3s var(--ease)}
+  .plan-period{font-size:12px;color:var(--text-faint)}
+  .plan-orig{font-size:12px;color:var(--text-faint);text-decoration:line-through;margin-left:4px}
+  .plan-divider{height:.5px;background:var(--border)}
+  .plan-feats{display:flex;flex-direction:column;gap:7px}
+  .plan-feat{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-dim)}
+  .plan-feat i{font-size:14px;flex-shrink:0}
+  .feat-yes{color:var(--accent)}
+  .feat-no{color:rgba(232,240,254,.2)}
+  .feat-dim{color:rgba(232,240,254,.25)}
+  .plan-cta{width:100%;padding:11px;border-radius:20px;font-size:13px;font-weight:500;cursor:pointer;border:none;margin-top:auto;transition:opacity .2s,transform .15s var(--ease)}
+  .plan-cta:hover{transform:translateY(-1px)}
+  .cta-primary{background:var(--accent);color:#0a0f1e}
+  .cta-primary:hover{opacity:.9}
+  .cta-ghost{background:transparent;border:.5px solid var(--border2);color:var(--text-dim)}
+  .cta-ghost:hover{border-color:rgba(255,255,255,.35);color:var(--text)}
+  .addons-title{font-size:14px;font-weight:500;margin-bottom:1rem}
+  .addons-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:2rem}
+  .addon-card{background:var(--surface);border:.5px solid var(--border);border-radius:var(--radius);padding:1rem;display:flex;flex-direction:column;gap:8px;cursor:pointer;transition:border-color .2s,background .2s}
+  .addon-card:hover{border-color:var(--accent-border)}
+  .addon-card.sel{border-color:var(--accent-border);background:rgba(45,217,138,.03)}
+  .addon-top{display:flex;align-items:center;justify-content:space-between}
+  .addon-icon{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px}
+  .addon-check{width:18px;height:18px;border-radius:50%;border:.5px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:12px;color:transparent;transition:background .15s,border-color .15s}
+  .addon-card.sel .addon-check{background:var(--accent);border-color:var(--accent);color:#0a0f1e}
+  .addon-name{font-size:13px;font-weight:500}
+  .addon-desc{font-size:11px;color:var(--text-faint);line-height:1.5;font-weight:300}
+  .addon-price{font-size:12px;color:var(--accent);font-weight:500}
+  .faq-title{font-size:14px;font-weight:500;margin-bottom:1rem}
+  .faq-list{display:flex;flex-direction:column;gap:8px;max-width:680px}
+  .faq-item{border:.5px solid var(--border);border-radius:12px;overflow:hidden;transition:border-color .2s}
+  .faq-item:hover{border-color:var(--border2)}
+  .faq-q{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;cursor:pointer;font-size:13px;font-weight:500;color:rgba(232,240,254,.8);user-select:none}
+  .faq-q i{font-size:16px;color:var(--text-faint);transition:transform .25s var(--ease);flex-shrink:0}
+  .faq-a{font-size:12px;color:var(--text-faint);line-height:1.6;padding:0 14px;max-height:0;overflow:hidden;transition:max-height .3s var(--ease),padding .3s;font-weight:300}
+  .faq-item.open .faq-a{max-height:120px;padding:0 14px 13px}
+  .faq-item.open .faq-q i{transform:rotate(180deg)}
+  .faq-item.open{border-color:var(--accent-border)}
+  /* ─── Checkout ────────────────────────────────────────────── */
+  .co-nav{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1.1rem 2rem;border-bottom:.5px solid var(--border);
+  background:rgba(10,15,30,0.85);backdrop-filter:blur(16px);
+  position:sticky;top:0;z-index:10;flex-wrap:wrap;gap:.75rem;
+  }
+  .co-steps{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .co-step{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-faint)}
+  .co-step.active{color:var(--text)}
+  .co-step.done{color:var(--accent)}
+  .co-step .step-num{width:22px;height:22px;border-radius:50%;border:.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+  .co-step.done .step-num{background:var(--accent);border-color:var(--accent);color:#0a0f1e}
+  .step-sep{width:20px;height:.5px;background:rgba(255,255,255,.1)}
+  .secure-tag{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-faint)}
+  .secure-tag i{color:var(--accent);font-size:14px}
+  .co-body{display:grid;grid-template-columns:1fr 380px;gap:2rem;padding:2rem;max-width:1100px;margin:0 auto;width:100%}
+  .section-h{font-size:15px;font-weight:500;margin-bottom:1rem;display:flex;align-items:center;gap:8px}
+  .section-h i{color:var(--accent);font-size:17px}
+  .address-saved{display:flex;align-items:center;gap:12px;padding:12px;border:.5px solid var(--accent-border);border-radius:12px;background:rgba(45,217,138,.03);margin-bottom:12px;cursor:pointer}
+  .addr-radio{width:16px;height:16px;accent-color:var(--accent);flex-shrink:0}
+  .addr-text{font-size:13px;line-height:1.5;flex:1}
+  .addr-label{font-size:10px;background:var(--accent-dim);color:var(--accent);padding:2px 8px;border-radius:8px}
+  .pay-methods{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1.25rem}
+  .pay-method{
+  padding:10px 6px;border:.5px solid var(--border);border-radius:10px;
+  cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;
+  font-size:11px;color:var(--text-faint);
+  transition:border-color .2s,background .2s,color .2s;
+  }
+  .pay-method:hover{border-color:var(--accent-border)}
+  .pay-method.sel{border-color:var(--accent-border);background:var(--accent-dim);color:var(--accent)}
+  .pay-method i{font-size:20px}
+  .card-panel,.upi-panel,.netbank-panel,.cod-panel{display:none}
+  .card-panel.show,.upi-panel.show,.netbank-panel.show,.cod-panel.show{display:block;animation:cardIn .3s var(--ease)}
+  .upi-input-row{display:flex;gap:8px}
+  .upi-input-row input{flex:1;background:#0d1424;border:.5px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 13px;font-size:13px;color:var(--text);outline:none;transition:border-color .2s}
+  .upi-input-row input:focus{border-color:rgba(45,217,138,.45)}
+  .upi-input-row input::placeholder{color:rgba(232,240,254,.2)}
+  .btn-verify{background:var(--accent-dim);border:.5px solid var(--accent-border);color:var(--accent);padding:10px 16px;border-radius:10px;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background .2s}
+  .btn-verify:hover{background:rgba(45,217,138,.2)}
+  .bank-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .bank-item{padding:10px;border:.5px solid var(--border);border-radius:10px;font-size:12px;color:var(--text-faint);cursor:pointer;text-align:center;transition:border-color .2s,background .2s,color .2s}
+  .bank-item:hover,.bank-item.sel{border-color:var(--accent-border);background:var(--accent-dim);color:var(--accent)}
+  .order-card{background:var(--surface);border:.5px solid var(--border);border-radius:var(--radius);padding:1.25rem;position:sticky;top:80px}
+  .order-plan-row{display:flex;align-items:center;gap:12px;padding-bottom:1rem;border-bottom:.5px solid var(--border);margin-bottom:1rem}
+  .order-plan-icon{width:40px;height:40px;border-radius:11px;background:var(--accent-dim);display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:20px;flex-shrink:0}
+  .order-lines{display:flex;flex-direction:column;gap:8px;margin-bottom:1rem}
+  .order-line{display:flex;justify-content:space-between;font-size:13px;color:var(--text-dim)}
+  .order-line.total{color:var(--text);font-weight:500;font-size:15px;border-top:.5px solid var(--border);padding-top:10px;margin-top:2px}
+  .order-line.total span:last-child{color:var(--accent);font-family:'DM Serif Display',serif}
+  .coupon-row{display:flex;gap:8px;margin-bottom:8px}
+  .coupon-row input{flex:1;background:#0d1424;border:.5px solid rgba(255,255,255,.1);border-radius:10px;padding:9px 12px;font-size:13px;color:var(--text);outline:none;transition:border-color .2s}
+  .coupon-row input:focus{border-color:rgba(45,217,138,.4)}
+  .coupon-row input::placeholder{color:rgba(232,240,254,.25)}
+  .btn-apply{background:rgba(255,255,255,.05);border:.5px solid var(--border2);color:var(--text-dim);padding:9px 14px;border-radius:10px;font-size:12px;font-weight:500;cursor:pointer;transition:background .15s}
+  .btn-apply:hover{background:rgba(255,255,255,.09)}
+  .coupon-ok{font-size:11px;color:var(--accent);display:none;margin-bottom:8px;align-items:center;gap:5px}
+  .btn-pay{
+  width:100%;background:var(--accent);color:#0a0f1e;border:none;
+  padding:14px;border-radius:24px;font-size:14px;font-weight:500;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  margin-bottom:10px;transition:opacity .2s,transform .15s var(--ease);
+  }
+  .btn-pay:hover{opacity:.9;transform:translateY(-1px)}
+  .secure-note{display:flex;align-items:center;justify-content:center;gap:5px;font-size:11px;color:var(--text-faint)}
+  .secure-note i{color:var(--accent);font-size:13px}
+  .checkout-success{display:none;flex-direction:column;align-items:center;text-align:center;padding:4rem 2rem;gap:1rem;max-width:560px;margin:0 auto}
+  .checkout-success.show{display:flex;animation:slideUp .5s var(--ease)}
+  .suc-order{background:var(--surface);border:.5px solid var(--border);border-radius:14px;padding:1rem 1.5rem;font-size:13px;display:flex;gap:2rem;flex-wrap:wrap;justify-content:center}
+  .suc-detail{display:flex;flex-direction:column;gap:3px}
+  .suc-detail-label{font-size:11px;color:var(--text-faint)}
+  .suc-detail-val{font-weight:500}
+  .suc-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:.5rem}
+  /* ═══════════════════════════════════════════════════════════
+  RESPONSIVE
+  ═══════════════════════════════════════════════════════════ */
+  @media(max-width:1100px){
+  .stat-row{grid-template-columns:repeat(2,1fr)}
+  .mid-row{grid-template-columns:1fr}
+  .bot-row{grid-template-columns:1fr}
+  .plans-grid{grid-template-columns:1fr 1fr}
+  .addons-grid{grid-template-columns:1fr 1fr}
+  .co-body{grid-template-columns:1fr;gap:1.25rem}
+  .order-card{position:static}
+  }
+  @media(max-width:900px){
+  :root{--sidebar:0px}
+  .hero{grid-template-columns:1fr;padding:3rem 1.25rem;min-height:auto;gap:2.5rem}
+  .hero-right{order:-1}
+  .float-notif{left:-8px;bottom:-10px;width:170px}
+  .float-badge{right:-8px;top:-10px}
+  .pack-card{width:220px}
+  .benefits-grid{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr 1fr;gap:1rem}
+  .step-arrow{display:none}
+  .plans-grid-home{grid-template-columns:1fr}
+  .reg-shell{grid-template-columns:1fr}
+  .reg-left{display:none}
+  .reg-right{padding:2rem 1.25rem}
+  .upload-content{grid-template-columns:1fr}
+  .app-shell{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .app-mobile-bar{display:grid}
+  .app-content{padding:1rem;padding-bottom:5rem}
+  .app-topbar{padding:1rem 1.25rem}
+  .plans-grid{grid-template-columns:1fr}
+  .addons-grid{grid-template-columns:1fr}
+  .pay-methods{grid-template-columns:repeat(2,1fr)}
+  .co-body{padding:1rem}
+  .field-row{grid-template-columns:1fr}
+  .field-row3{grid-template-columns:1fr 1fr}
+  }
+  @media(max-width:600px){
+  :root{--nav:56px}
+  .pub-nav{padding:.75rem 1.25rem}
+  .nav-links{display:none}
+  .nav-hamburger{display:flex}
+  .section{padding:3rem 1.25rem}
+  .hero{padding:2.5rem 1.25rem 2rem}
+  .hero-h1{font-size:2.4rem}
+  .hero-trust{gap:1rem}
+  .steps{grid-template-columns:1fr}
+  .stat-row{grid-template-columns:1fr 1fr}
+  .plans-grid{grid-template-columns:1fr}
+  .plans-grid-home{grid-template-columns:1fr}
+  .addons-grid{grid-template-columns:1fr}
+  .field-row3{grid-template-columns:1fr}
+  .co-steps{display:none}
+  .pay-methods{grid-template-columns:repeat(2,1fr)}
+  .cta-section{padding:4rem 1.25rem}
+  .footer{flex-direction:column;text-align:center}
+  .hero-btns{flex-direction:column;align-items:flex-start}
+  }
+  @media(max-width:400px){
+  .stat-row{grid-template-columns:1fr}
+  .hero-h1{font-size:2rem}
+  }
+  </style>
+</head>
+<body>
+
+  <!-- Public Navigation -->
+  <nav class="pub-nav" id="pub-nav">
+    <div class="logo" onclick="showPage('home')">
+      <div class="logo-dot"><i class="ti ti-pill"></i></div>
+      MediPack
+    </div>
+    <ul class="nav-links">
+      <li><a href="#how-it-works">How it works</a></li>
+      <li><a href="#plans">Plans</a></li>
+      <li><a href="#" onclick="showPage('dashboard')">Dashboard</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+    <button class="nav-cta" onclick="showPage('register')">Get started</button>
+    <button class="nav-hamburger" id="hamburger" onclick="toggleMenu()">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <!-- Mobile Dropdown Menu -->
+  <div class="mobile-menu" id="mobile-menu">
+    <a href="#how-it-works" onclick="closeMenu()">How it works</a>
+    <a href="#plans" onclick="closeMenu()">Plans</a>
+    <a href="#" onclick="showPage('dashboard')">Dashboard</a>
+    <a href="#contact" onclick="closeMenu()">Contact</a>
+    <button class="nav-cta" onclick="showPage('register')">Get started</button>
+  </div>
+
+  <!-- PAGE: HOME -->
+  <div id="page-home" class="page active">
+    <section class="hero">
+      <div class="hero-left">
+        <div class="hero-tag"><i class="ti ti-shield-check"></i> Prescription-backed delivery</div>
+        <h1 class="hero-h1">Your medicine, <br><em>sorted daily.</em> Delivered.</h1>
+        <p class="hero-sub">Daily-dose sachets organised and shipped straight to your door. Never miss a pill, never manage a pillbox again.</p>
+        <div class="hero-btns">
+          <button class="btn-primary" onclick="showPage('upload')"><i class="ti ti-upload"></i> Upload prescription</button>
+          <button class="btn-ghost" onclick="showPage('plans')">View plans</button>
+        </div>
+        <div class="hero-trust">
+          <div class="trust-stat"><strong>12k+</strong><span>active users</span></div>
+          <div class="divider-v"></div>
+          <div class="trust-stat"><strong>98%</strong><span>on-time delivery</span></div>
+          <div class="divider-v"></div>
+          <div class="trust-stat"><strong>4.9★</strong><span>avg rating</span></div>
+        </div>
+      </div>
+      <div class="hero-right">
+        <div class="pack-card">
+          <div class="float-badge"><div class="badge-text"><i class="ti ti-check"></i> Pharmacist verified</div></div>
+          <div class="pack-day">Today · Wednesday</div>
+          <div class="pack-name">Morning Pack</div>
+          <div class="sachet-row">
+            <div class="sachet s1"><i class="ti ti-pill"></i>Met</div>
+            <div class="sachet s2"><i class="ti ti-pill"></i>Lisin</div>
+            <div class="sachet s3"><i class="ti ti-pill"></i>Asp</div>
+            <div class="sachet s4"><i class="ti ti-pill"></i>D3</div>
+          </div>
+          <div class="pack-status"><div class="status-dot"></div> Next delivery in 2 days</div>
+        </div>
+        <div class="float-notif">
+          <div class="notif-icon"><i class="ti ti-bell"></i></div>
+          <div class="notif-text"><strong>Time for your pills!</strong>Morning pack ready to take</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section how-section" id="how-it-works">
+      <div class="section-label">Process</div>
+      <h2 class="section-title">How MediPack works</h2>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">01</div>
+          <div class="step-icon-wrap"><i class="ti ti-camera"></i></div>
+          <h3 class="step-title">Upload prescription</h3>
+          <p class="step-desc">Snap or upload your doctor's prescription. Image or PDF accepted.</p>
+          <div class="step-arrow"><i class="ti ti-arrow-right"></i></div>
+        </div>
+        <div class="step">
+          <div class="step-num">02</div>
+          <div class="step-icon-wrap"><i class="ti ti-id-badge"></i></div>
+          <h3 class="step-title">Pharmacist review</h3>
+          <p class="step-desc">Our licensed pharmacists verify your prescription within 24 hours.</p>
+          <div class="step-arrow"><i class="ti ti-arrow-right"></i></div>
+        </div>
+        <div class="step">
+          <div class="step-num">03</div>
+          <div class="step-icon-wrap"><i class="ti ti-packages"></i></div>
+          <h3 class="step-title">Sachets prepared</h3>
+          <p class="step-desc">Each day's dose sorted into individually labelled sachets for you.</p>
+          <div class="step-arrow"><i class="ti ti-arrow-right"></i></div>
+        </div>
+        <div class="step">
+          <div class="step-num">04</div>
+          <div class="step-icon-wrap"><i class="ti ti-truck"></i></div>
+          <h3 class="step-title">Delivered to door</h3>
+          <p class="step-desc">Weekly or monthly packs arrive on your schedule, tracked live.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section benefits-section">
+      <div class="benefits-grid">
+        <div>
+          <div class="section-label">Why MediPack</div>
+          <h2 class="section-title">Built around <br>your health</h2>
+          <p class="section-sub">We handle the complexity so you can focus on what matters — taking the right medicine at the right time.</p>
+          <div class="benefit-list">
+            <div class="benefit-item">
+              <div class="benefit-ico"><i class="ti ti-clock"></i></div>
+              <div>
+                <h4 class="benefit-title">Never miss a dose</h4>
+                <p class="benefit-desc">Smart reminders and pre-sorted sachets eliminate confusion and missed medications.</p>
+              </div>
+            </div>
+            <div class="benefit-item">
+              <div class="benefit-ico"><i class="ti ti-certificate"></i></div>
+              <div>
+                <h4 class="benefit-title">Pharmacist-verified safety</h4>
+                <p class="benefit-desc">Every prescription reviewed by a licensed pharmacist before packing begins.</p>
+              </div>
+            </div>
+            <div class="benefit-item">
+              <div class="benefit-ico"><i class="ti ti-users"></i></div>
+              <div>
+                <h4 class="benefit-title">Caregiver access</h4>
+                <p class="benefit-desc">Share your dashboard with family so they can monitor adherence too.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="adherence-card">
+            <div class="adh-header">
+              <div>
+                <h3 class="adh-title">Adherence this week</h3>
+                <p class="adh-sub">Mon – Sun</p>
+              </div>
+              <div style="text-align:right">
+                <div class="adh-pct">94%</div>
+                <span class="adh-pct-label">on track</span>
+              </div>
+            </div>
+            <div class="bar-grid">
+              <div class="bar-col"><div class="bar taken" style="height:80px"></div><span class="bar-label">M</span></div>
+              <div class="bar-col"><div class="bar taken" style="height:80px"></div><span class="bar-label">T</span></div>
+              <div class="bar-col"><div class="bar taken" style="height:80px"></div><span class="bar-label">W</span></div>
+              <div class="bar-col"><div class="bar miss" style="height:15px"></div><span class="bar-label">T</span></div>
+              <div class="bar-col"><div class="bar taken" style="height:80px"></div><span class="bar-label">F</span></div>
+              <div class="bar-col"><div class="bar taken" style="height:60px"></div><span class="bar-label">S</span></div>
+              <div class="bar-col"><div class="bar taken" style="height:40px"></div><span class="bar-label">S</span></div>
+            </div>
+            <div class="meds-row">
+              <div class="med-item"><div class="med-dot" style="background:var(--accent)"></div><span class="med-name">Metformin 500mg</span><span class="med-time">8:00 AM</span><i class="ti ti-circle-check med-check"></i></div>
+              <div class="med-item"><div class="med-dot" style="background:var(--blue)"></div><span class="med-name">Lisinopril 10mg</span><span class="med-time">8:00 AM</span><i class="ti ti-circle-check med-check"></i></div>
+              <div class="med-item"><div class="med-dot" style="background:var(--amber)"></div><span class="med-name">Aspirin 75mg</span><span class="med-time">9:00 AM</span><i class="ti ti-circle-check med-check"></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section plans-section" id="plans">
+      <div class="section-label">Pricing</div>
+      <h2 class="section-title">Simple, transparent plans</h2>
+      <div class="plans-grid-home">
+        <div class="plan-card-home" onclick="showPage('plans')">
+          <h3 class="step-title">Weekly Pack</h3>
+          <div class="plan-price-home">₹499 <span>/ week</span></div>
+          <p class="step-desc" style="margin-bottom:1rem">7-day supply, delivered weekly.</p>
+          <div class="plan-feats-home">
+            <div class="plan-feat-home"><i class="ti ti-check"></i> 7 labelled daily sachets</div>
+            <div class="plan-feat-home"><i class="ti ti-check"></i> Pharmacist verification</div>
+            <div class="plan-feat-home"><i class="ti ti-check"></i> Delivery tracking</div>
+          </div>
+        </div>
+        <div class="plan-card-home featured" onclick="showPage('plans')">
+          <div class="plan-badge-home">Best value</div>
+          <h3 class="step-title">Monthly Pack</h3>
+          <div class="plan-price-home">₹1,699 <span>/ month</span></div>
+          <p class="step-desc" style="margin-bottom:1rem">30-day supply — save ₹297 vs weekly.</p>
+          <div class="plan-feats-home">
+            <div class="plan-feat-home"><i class="ti ti-check"></i> 30 labelled daily sachets</div>
+            <div class="plan-feat-home"><i class="ti ti-check"></i> Pharmacist verification</div>
+            <div class="plan-feat-home"><i class="ti ti-check"></i> Priority delivery + caregiver access</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-section" id="contact">
+      <div class="section-label">Get started today</div>
+      <h2 class="cta-h2">Ready to take control <br>of your health?</h2>
+      <p class="cta-sub">Upload your prescription and receive your first pack within 3 days.</p>
+      <button class="btn-primary" onclick="showPage('register')">Create your account <i class="ti ti-arrow-right"></i></button>
+    </section>
+
+    <footer class="footer">
+      <span class="footer-copy">© 2026 MediPack. All rights reserved.</span>
+      <div class="footer-links">
+        <a href="#">Privacy</a><a href="#">Terms</a><a href="#">Support</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- PAGE: REGISTER -->
+  <div id="page-register" class="page">
+    <div class="reg-shell">
+      <div class="reg-left">
+        <div class="logo" onclick="showPage('home')">
+          <div class="logo-dot"><i class="ti ti-pill"></i></div>
+          MediPack
+        </div>
+        <div class="reg-left-body">
+          <div class="hero-tag"><i class="ti ti-lock"></i> Secure registration</div>
+          <h1 class="hero-h1" style="font-size:2.5rem; margin-bottom:1rem">Your health, <br>your account.</h1>
+          <p class="hero-sub" style="margin-bottom:2rem">Create your MediPack account to start managing prescriptions and receiving daily-dose sachets at home.</p>
+          <div class="trust-list">
+            <div class="trust-item"><i class="ti ti-shield-lock"></i> 256-bit encrypted data storage</div>
+            <div class="trust-item"><i class="ti ti-user-check"></i> Pharmacist-verified prescriptions</div>
+            <div class="trust-item"><i class="ti ti-bell-ringing"></i> Smart dose reminders included</div>
+            <div class="trust-item"><i class="ti ti-player-pause"></i> Cancel or pause anytime</div>
+          </div>
+        </div>
+        <div class="footer-copy">© 2026 MediPack · Privacy · Terms</div>
+      </div>
+      <div class="reg-right">
+        <div class="form-header">
+          <h2 class="form-h2">Create account</h2>
+          <p class="form-sub">Already have an account? <a href="#" onclick="showPage('dashboard')">Sign in</a></p>
+        </div>
+        <div class="step-bar">
+          <div class="step-seg active" id="r-seg1"></div>
+          <div class="step-seg" id="r-seg2"></div>
+        </div>
+
+        <!-- Registration Step 1 -->
+        <div id="r-step1">
+          <div class="step-label">Step 1 of 2 — Personal details</div>
+          <div class="field-row">
+            <div class="field">
+              <label for="r-fname">First name</label>
+              <input type="text" id="r-fname" placeholder="Arjun">
+              <div class="field-err" id="r-fname-err">Please enter your first name</div>
+            </div>
+            <div class="field">
+              <label for="r-lname">Last name</label>
+              <input type="text" id="r-lname" placeholder="Sharma">
+              <div class="field-err" id="r-lname-err">Please enter your last name</div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="r-email">Email address</label>
+            <input type="email" id="r-email" placeholder="arjun@example.com">
+            <div class="field-err" id="r-email-err">Enter a valid email address</div>
+          </div>
+          <div class="field">
+            <label for="r-pw">Password</label>
+            <div class="pw-wrap">
+              <input type="password" id="r-pw" placeholder="••••••••">
+              <button class="pw-toggle" onclick="togglePw('r-pw','rpw-ico')"><i class="ti ti-eye" id="rpw-ico"></i></button>
+            </div>
+            <div class="strength-bar">
+              <div class="strength-seg" id="rs1"></div><div class="strength-seg" id="rs2"></div><div class="strength-seg" id="rs3"></div><div class="strength-seg" id="rs4"></div>
+            </div>
+            <div class="field-err" id="r-pw-err">Password must be at least 8 characters</div>
+          </div>
+          <div class="field">
+            <label for="r-cf">Confirm password</label>
+            <div class="pw-wrap">
+              <input type="password" id="r-cf" placeholder="••••••••">
+            </div>
+            <div class="field-err" id="r-cf-err">Passwords do not match</div>
+          </div>
+          <button class="btn-next" style="margin-top:1.5rem" onclick="regNext()">Continue <i class="ti ti-arrow-right"></i></button>
+        </div>
+
+        <!-- Registration Step 2 -->
+        <div id="r-step2" style="display:none">
+          <div class="step-label">Step 2 of 2 — Contact & delivery</div>
+          <div class="field">
+            <label for="r-phone">Phone number</label>
+            <div class="phone-row">
+              <select>
+                <option>+91</option><option>+1</option><option>+44</option>
+              </select>
+              <input type="tel" id="r-phone" placeholder="98765 43210">
+            </div>
+            <div class="field-err" id="r-phone-err">Enter a valid 10-digit number</div>
+          </div>
+          <div class="field">
+            <label for="r-addr">Delivery address</label>
+            <textarea id="r-addr" rows="3" placeholder="Flat 4B, Prestige Towers, MG Road, Bengaluru 560001"></textarea>
+            <div class="field-err" id="r-addr-err">Please enter your delivery address</div>
+          </div>
+          <div class="field">
+            <label for="r-role">I am registering as</label>
+            <select id="r-role">
+              <option value="">Select role</option>
+              <option value="patient">Patient (for myself)</option>
+              <option value="caregiver">Caregiver (for a family member)</option>
+              <option value="pharmacist">Pharmacist</option>
+            </select>
+            <div class="field-err" id="r-role-err">Please select your role</div>
+          </div>
+          <div class="checkbox-group" style="margin-top:1rem">
+            <label class="check-item">
+              <input type="checkbox" id="r-remind" checked>
+              <span class="check-text">Enable medication reminder notifications</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" id="r-terms">
+              <span class="check-text">I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a></span>
+            </label>
+          </div>
+          <div class="field-err" id="r-terms-err" style="margin-bottom:1rem">You must accept the terms to continue</div>
+          <div class="form-actions">
+            <button class="btn-back" onclick="regBack()"><i class="ti ti-arrow-left"></i> Back</button>
+            <button class="btn-next" onclick="regSubmit()">Create account <i class="ti ti-check"></i></button>
+          </div>
+        </div>
+
+        <!-- Registration Success Layout -->
+        <div class="success-screen" id="r-success">
+          <div class="suc-icon"><i class="ti ti-circle-check"></i></div>
+          <h2 class="suc-h">You're all set!</h2>
+          <p class="suc-sub">Your MediPack account has been created. Upload your first prescription to get started.</p>
+          <button class="btn-primary" style="margin-top:1rem; width:100%" onclick="showPage('upload')">Upload prescription <i class="ti ti-upload"></i></button>
+          <button class="btn-ghost" style="width:100%" onclick="showPage('dashboard')">Go to dashboard</button>
+        </div>
+
+        <div class="divider"><div class="divider-line"></div><div class="divider-text">or</div><div class="divider-line"></div></div>
+        <button class="btn-ghost" style="width:100%; justify-content:center; font-size:13px"><i class="ti ti-brand-google"></i> Continue with Google / Apple — coming soon</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: DASHBOARD -->
+  <div id="page-dashboard" class="page">
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="sb-logo" onclick="showPage('home')">
+          <div class="logo-dot"><i class="ti ti-pill"></i></div>
+          MediPack
+        </div>
+        <div class="sb-section">Main</div>
+        <button class="sb-item active" onclick="showPage('dashboard')"><i class="ti ti-layout-dashboard"></i> Dashboard</button>
+        <button class="sb-item" onclick="showPage('upload')"><i class="ti ti-file-medical"></i> Prescriptions <span class="sb-badge">1 new</span></button>
+        <button class="sb-item" onclick="showPage('plans')"><i class="ti ti-box"></i> My packs</button>
+        <button class="sb-item" onclick="showPage('checkout')"><i class="ti ti-shopping-cart"></i> Orders</button>
+        <div class="sb-section">Account</div>
+        <button class="sb-item"><i class="ti ti-bell"></i> Reminders</button>
+        <button class="sb-item"><i class="ti ti-users"></i> Caregivers</button>
+        <button class="sb-item"><i class="ti ti-settings"></i> Settings</button>
+        <div class="sb-bottom">
+          <div class="user-chip">
+            <div class="avatar">AS</div>
+            <div>
+              <div class="user-name">Arjun Sharma</div>
+              <div class="user-role">Patient · Monthly plan</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <div class="app-main">
+        <header class="app-topbar">
+          <div>
+            <h1 class="topbar-title">Good morning, Arjun 👋</h1>
+            <p class="topbar-sub">Wednesday, 20 May 2026 · 3 of 4 doses taken today</p>
+          </div>
+          <div class="topbar-right">
+            <button class="icon-btn"><i class="ti ti-bell"></i><div class="notif-dot"></div></button>
+            <button class="icon-btn"><i class="ti ti-search"></i></button>
+            <div class="avatar" style="width:36px; height:36px; cursor:pointer" onclick="showPage('home')">AS</div>
+          </div>
+        </header>
+
+        <main class="app-content">
+          <div class="stat-row">
+            <div class="stat-card">
+              <div class="stat-icon ic-green"><i class="ti ti-activity"></i></div>
+              <div class="stat-val">94%</div>
+              <div class="stat-lbl">Adherence this week</div>
+              <div class="stat-delta"><i class="ti ti-trending-up"></i> +3% vs last week</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon ic-blue"><i class="ti ti-calendar"></i></div>
+              <div class="stat-val">12</div>
+              <div class="stat-lbl">Days left in pack</div>
+              <div class="stat-delta muted">Renews Jun 1</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon ic-amber"><i class="ti ti-file-description"></i></div>
+              <div class="stat-val">3</div>
+              <div class="stat-lbl">Active prescriptions</div>
+              <div class="stat-delta" style="color:var(--amber)">1 pending review</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon ic-pink"><i class="ti ti-truck"></i></div>
+              <div class="stat-val">2</div>
+              <div class="stat-lbl">Orders this month</div>
+              <div class="stat-delta muted">Last delivered May 8</div>
+            </div>
+          </div>
+
+          <div class="mid-row">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Weekly adherence</h2>
+                  <p class="card-sub">Mon – Sun, this week</p>
+                </div>
+                <button class="pill-btn">View report</button>
+              </div>
+              <div class="week-grid">
+                <div class="wday"><div class="wbar-wrap"><div class="wbar full" style="height:100%"></div></div><span class="wday-lbl">Mon</span></div>
+                <div class="wday"><div class="wbar-wrap"><div class="wbar full" style="height:100%"></div></div><span class="wday-lbl">Tue</span></div>
+                <div class="wday"><div class="wbar-wrap"><div class="wbar partial" style="height:75%"></div></div><span class="wday-lbl today">Wed</span></div>
+                <div class="wday"><div class="wbar-wrap"><div class="wbar miss" style="height:0%"></div></div><span class="wday-lbl">Thu</span></div>
+                <div class="wday"><div class="wbar-wrap"><div class="wbar miss" style="height:0%"></div></div><span class="wday-lbl">Fri</span></div>
+                <div class="wday"><div class="wbar-wrap"><div class="wbar miss" style="height:0%"></div></div><span class="wday-lbl">Sat</span></div>
+                <div class="wday"><div class="wbar-wrap"><div class="wbar miss" style="height:0%"></div></div><span class="wday-lbl">Sun</span></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Today's schedule</h2>
+                  <p class="card-sub">3 of 4 taken</p>
+                </div>
+              </div>
+              <div class="today-pills">
+                <div class="pill-row taken-row"><div class="pill-dot" style="background:var(--accent)"></div><div class="pill-info"><div class="pill-name">Metformin 500mg</div><div class="pill-dose">1 tablet · Morning</div></div><span class="pill-time">8:00 AM</span><i class="ti ti-circle-check taken-icon"></i></div>
+                <div class="pill-row taken-row"><div class="pill-dot" style="background:var(--blue)"></div><div class="pill-info"><div class="pill-name">Lisinopril 10mg</div><div class="pill-dose">1 tablet · Morning</div></div><span class="pill-time">8:00 AM</span><i class="ti ti-circle-check taken-icon"></i></div>
+                <div class="pill-row taken-row"><div class="pill-dot" style="background:var(--amber)"></div><div class="pill-info"><div class="pill-name">Aspirin 75mg</div><div class="pill-dose">1 tablet · Afternoon</div></div><span class="pill-time">1:00 PM</span><i class="ti ti-circle-check taken-icon"></i></div>
+                <div class="pill-row" id="db-vit" onclick="markTaken()"><div class="pill-dot" style="background:var(--pink)"></div><div class="pill-info"><div class="pill-name">Vitamin D3</div><div class="pill-dose">1 capsule · Evening</div></div><span class="pill-time">8:00 PM</span><i class="ti ti-circle" id="db-vit-icon" style="color:rgba(232,240,254,0.2)"></i></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bot-row">
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">Recent orders</h2>
+                <p class="card-sub">Last 30 days</p>
+                <button class="pill-btn" onclick="showPage('checkout')">All orders</button>
+              </div>
+              <div class="order-list">
+                <div class="order-item">
+                  <div class="order-icon ic-green"><i class="ti ti-box"></i></div>
+                  <div><div class="order-name">Monthly Pack #ORD-2847</div><div class="order-date">May 8, 2026</div></div>
+                  <div class="order-badge ob-delivered">Delivered</div>
+                </div>
+                <div class="order-item">
+                  <div class="order-icon ic-blue"><i class="ti ti-truck"></i></div>
+                  <div><div class="order-name">Monthly Pack #ORD-2791</div><div class="order-date">May 20, 2026 · Today</div></div>
+                  <div class="order-badge ob-shipped">Shipped</div>
+                </div>
+                <div class="order-item">
+                  <div class="order-icon ic-amber"><i class="ti ti-refresh"></i></div>
+                  <div><div class="order-name">Add-on Vitamins #ORD-2763</div><div class="order-date">Apr 30, 2026</div></div>
+                  <div class="order-badge ob-processing">Processing</div>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:1.25rem">
+              <div class="card" style="flex:1">
+                <div class="card-header">
+                  <h2 class="card-title">Prescriptions</h2>
+                  <button class="pill-btn" onclick="showPage('upload')">+ Upload</button>
+                </div>
+                <div class="rx-list">
+                  <div class="rx-item"><div class="rx-icon"><i class="ti ti-file-text"></i></div><div class="rx-name">Dr. Mehta – Diabetes</div><span class="rx-date">Uploaded May 1, 2026</span><span class="rx-badge rb-v">Verified</span></div>
+                  <div class="rx-item"><div class="rx-icon"><i class="ti ti-file-text"></i></div><div class="rx-name">Dr. Patel – BP meds</div><span class="rx-date">Uploaded May 18, 2026</span><span class="rx-badge rb-p">Pending</span></div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header"><h2 class="card-title">My subscription</h2><span class="rx-badge rb-v">Active</span></div>
+                <div class="sub-card-inner">
+                  <div style="display:flex; justify-content:space-between; align-items:center">
+                    <div><div class="order-name">Monthly Pack</div><div class="order-date">₹1,699/mo</div></div>
+                    <div style="text-align:right"><div class="order-name" style="color:var(--accent)"><i class="ti ti-calendar"></i> Renews June 1, 2026</div><div class="order-date">May 11 · 12 days left</div></div>
+                  </div>
+                  <div class="renewal-bar"><div class="renewal-fill"></div></div>
+                  <div class="sub-actions">
+                    <button class="sub-btn sb-primary" onclick="showPage('plans')">Manage plan</button>
+                    <button class="sub-btn sb-ghost">Pause</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: UPLOAD -->
+  <div id="page-upload" class="page">
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="sb-logo" onclick="showPage('home')"><div class="logo-dot"><i class="ti ti-pill"></i></div>MediPack</div>
+        <div class="sb-section">Main</div>
+        <button class="sb-item" onclick="showPage('dashboard')"><i class="ti ti-layout-dashboard"></i> Dashboard</button>
+        <button class="sb-item active" onclick="showPage('upload')"><i class="ti ti-file-medical"></i> Prescriptions <span class="sb-badge">1 new</span></button>
+        <button class="sb-item" onclick="showPage('plans')"><i class="ti ti-box"></i> My packs</button>
+        <button class="sb-item" onclick="showPage('checkout')"><i class="ti ti-shopping-cart"></i> Orders</button>
+        <div class="sb-section">Account</div>
+        <button class="sb-item"><i class="ti ti-bell"></i> Reminders</button>
+        <button class="sb-item"><i class="ti ti-users"></i> Caregivers</button>
+        <button class="sb-item"><i class="ti ti-settings"></i> Settings</button>
+        <div class="sb-bottom"><div class="user-chip"><div class="avatar">AS</div><div><div class="user-name">Arjun Sharma</div><div class="user-role">Patient · Monthly plan</div></div></div></div>
+      </aside>
+
+      <div class="app-main">
+        <header class="app-topbar">
+          <div><h1 class="topbar-title">Upload Prescription</h1><p class="topbar-sub">JPG, PNG, PDF · Max 10MB</p></div>
+          <div class="topbar-right"><div class="avatar" style="width:36px; height:36px">AS</div></div>
+        </header>
+
+        <main class="app-content">
+          <div class="upload-content">
+            <div class="card" style="position:relative">
+              
+              <!-- Upload Success Layout -->
+              <div class="upload-success-overlay" id="up-success">
+                <div class="suc-icon"><i class="ti ti-circle-check"></i></div>
+                <h2 class="suc-h">Submitted!</h2>
+                <p class="suc-sub" style="margin-bottom:1rem">Under pharmacist review. You'll be notified within 24 hours.</p>
+                <button class="btn-primary" onclick="showPage('dashboard')">Back to dashboard</button>
+              </div>
+
+              <div class="card-title" style="margin-bottom:1rem">Prescription file</div>
+              
+              <div class="upload-area" id="drop-zone" ondragover="onDrag(e)" ondragleave="offDrag()" ondrop="onDrop(e)">
+                <input type="file" id="file-inp" style="display:none" accept=".jpg,.jpeg,.png,.pdf" onchange="onFileSelect(event)">
+                <div class="upload-icon-wrap"><i class="ti ti-cloud-upload"></i></div>
+                <h3 class="upload-h">Drag & drop your prescription</h3>
+                <p class="upload-sub">or click to browse from your device</p>
+                <button class="btn-browse" onclick="document.getElementById('file-inp').click()">Browse files</button>
+                <div class="upload-types" style="margin-top:1.25rem">
+                  <span class="type-pill">JPG</span><span class="type-pill">PNG</span><span class="type-pill">PDF</span><span class="type-pill">Max 10MB</span>
+                </div>
+              </div>
+              <div class="field-err" id="up-file-err" style="margin-bottom:1rem">Please upload a prescription file</div>
+
+              <div class="file-preview" id="file-preview">
+                <div class="file-thumb"><i class="ti ti-file-text" id="file-ico"></i></div>
+                <div class="file-meta">
+                  <div class="file-name" id="file-name-el">prescription.pdf</div>
+                  <div class="file-size" id="file-size-el">2.4 MB</div>
+                  <div class="progress-bar"><div class="progress-fill" id="up-progress"></div></div>
+                </div>
+                <button class="file-remove" onclick="removeFile()"><i class="ti ti-trash"></i></button>
+              </div>
+
+              <div class="card-title" style="margin-bottom:1rem; margin-top:1.5rem">Prescription details</div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="up-doc">Doctor's name</label>
+                  <input type="text" id="up-doc" placeholder="Dr. S. Mehta">
+                  <div class="field-err" id="up-doc-err">Please enter the doctor's name</div>
+                </div>
+                <div class="field">
+                  <label for="up-hosp">Hospital / Clinic</label>
+                  <input type="text" id="up-hosp" placeholder="Apollo Hospitals">
+                </div>
+              </div>
+              <div class="field">
+                <label for="up-sched">Medicine schedule</label>
+                <textarea id="up-sched" rows="3" placeholder="e.g. Metformin 500mg – twice daily after meals; Lisinopril 10mg – once daily morning"></textarea>
+                <div class="field-err" id="up-sched-err">Please describe the medicine schedule</div>
+              </div>
+              <div class="field">
+                <label for="up-date">Prescription date</label>
+                <input type="date" id="up-date">
+                <div class="field-err" id="up-date-err">Please select the prescription date</div>
+              </div>
+
+              <div class="card-title" style="margin-bottom:1rem; margin-top:1.5rem">Delivery preference</div>
+              <div class="radio-group">
+                <div class="radio-item selected" onclick="selDelivery(this)">
+                  <input type="radio" name="del-pref" checked>
+                  <div class="radio-label">Weekly delivery<span>Receive a 7-day sachet pack every week</span></div>
+                </div>
+                <div class="radio-item" onclick="selDelivery(this)">
+                  <input type="radio" name="del-pref">
+                  <div class="radio-label">Monthly delivery<span>Receive a 30-day sachet pack once a month</span></div>
+                </div>
+                <div class="radio-item" onclick="selDelivery(this)">
+                  <input type="radio" name="del-pref">
+                  <div class="radio-label">Express (next day)<span>Priority processing and next-day dispatch</span></div>
+                </div>
+              </div>
+              
+              <button class="btn-primary" style="width:100%; justify-content:center; margin-top:1.5rem" onclick="submitRx()"><i class="ti ti-check"></i> Submit for pharmacist review</button>
+            </div>
+
+            <div>
+              <div class="info-card">
+                <div class="info-card-title"><i class="ti ti-help-circle"></i> What happens next?</div>
+                <div class="info-list">
+                  <div class="info-item"><i class="ti ti-circle-number-1"></i> Our pharmacist reviews within 24 hours</div>
+                  <div class="info-item"><i class="ti ti-circle-number-2"></i> You'll get a notification once verified</div>
+                  <div class="info-item"><i class="ti ti-circle-number-3"></i> Once approved, sachets are prepared and dispatched</div>
+                  <div class="info-item"><i class="ti ti-circle-number-4"></i> All data encrypted under strict privacy standards</div>
+                </div>
+              </div>
+
+              <div class="info-card">
+                <div class="info-card-title"><i class="ti ti-shield-alert"></i> Accepted prescriptions</div>
+                <div class="info-list">
+                  <div class="info-item"><i class="ti ti-point"></i> Issued by a licensed medical practitioner</div>
+                  <div class="info-item"><i class="ti ti-point"></i> Clear, legible image or scan (no blur)</div>
+                  <div class="info-item"><i class="ti ti-point"></i> Dated within the last 6 months</div>
+                  <div class="info-item"><i class="ti ti-point"></i> Includes doctor's name, signature, and stamp</div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-title" style="margin-bottom:.75rem">Previous prescriptions</div>
+                <div class="rx-list">
+                  <div class="rx-item" style="padding:8px"><div class="rx-name">Dr. Mehta – Diabetes</div><span class="rx-badge rb-v">Verified</span></div>
+                  <div class="rx-item" style="padding:8px"><div class="rx-name">Dr. Patel – BP meds</div><span class="rx-badge rb-p">Pending</span></div>
+                  <div class="rx-item" style="padding:8px"><div class="rx-name">Dr. Rao – Vitamins</div><span class="rx-badge rb-r">Rejected</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: PLANS -->
+  <div id="page-plans" class="page">
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="sb-logo" onclick="showPage('home')"><div class="logo-dot"><i class="ti ti-pill"></i></div>MediPack</div>
+        <div class="sb-section">Main</div>
+        <button class="sb-item" onclick="showPage('dashboard')"><i class="ti ti-layout-dashboard"></i> Dashboard</button>
+        <button class="sb-item" onclick="showPage('upload')"><i class="ti ti-file-medical"></i> Prescriptions <span class="sb-badge">1 new</span></button>
+        <button class="sb-item active" onclick="showPage('plans')"><i class="ti ti-box"></i> My packs</button>
+        <button class="sb-item" onclick="showPage('checkout')"><i class="ti ti-shopping-cart"></i> Orders</button>
+        <div class="sb-section">Account</div>
+        <button class="sb-item"><i class="ti ti-bell"></i> Reminders</button>
+        <button class="sb-item"><i class="ti ti-users"></i> Caregivers</button>
+        <button class="sb-item"><i class="ti ti-settings"></i> Settings</button>
+        <div class="sb-bottom"><div class="user-chip"><div class="avatar">AS</div><div><div class="user-name">Arjun Sharma</div><div class="user-role">Patient · Monthly plan</div></div></div></div>
+      </aside>
+
+      <div class="app-main">
+        <header class="app-topbar">
+          <div><h1 class="topbar-title">Subscription Plans</h1><p class="topbar-sub">Choose a pack that fits your schedule</p></div>
+          <div class="topbar-right"><div class="avatar" style="width:36px; height:36px">AS</div></div>
+        </header>
+
+        <main class="app-content">
+          <div class="toggle-row">
+            <span class="toggle-lbl active" id="lbl-m">Monthly billing</span>
+            <div class="toggle-wrap" id="billing-tog" onclick="toggleBilling()"><div class="toggle-knob"></div></div>
+            <span class="toggle-lbl" id="lbl-a">Annual billing</span>
+            <span class="save-badge-el" id="save-el" style="opacity:0.35">Save up to 20%</span>
+          </div>
+
+          <div class="plans-grid">
+            <div class="plan-card" onclick="showPage('checkout')">
+              <div class="plan-icon pi-blue"><i class="ti ti-calendar"></i></div>
+              <div><h3 class="plan-name">Weekly</h3><p class="plan-tagline">Flexible, week by week</p></div>
+              <div class="plan-price-row"><span class="plan-price" id="pp-weekly">₹499</span><span class="plan-period" id="pm-weekly">/ week</span></div>
+              <div class="plan-divider"></div>
+              <div class="plan-feats">
+                <div class="plan-feat"><i class="ti ti-circle-check feat-yes"></i> 7 labelled daily sachets</div>
+                <div class="plan-feat"><i class="ti ti-circle-check feat-yes"></i> Pharmacist verification</div>
+                <div class="plan-feat"><i class="ti ti-circle-check feat-yes"></i> Delivery tracking</div>
+                <div class="plan-feat"><i class="ti ti-circle-check feat-yes"></i> Caregiver dashboard</div>
+                <div class="plan-feat"><i class="ti ti-circle-x feat-no"></i> <span class="feat-dim">Priority support</span></div>
+              </div>
+              <button class="plan-cta cta-ghost">Select Weekly</button>
+            </div>
+
+            <div class="plan-card featured" onclick="showPage('checkout')">
+              <div class="plan-badge">Most popular</div>
+              <div class="plan-icon pi-green"><i class="ti ti-box"></i></div>
+              <div><h3 class="plan-name">Monthly</h3><p class="plan-tagline">Best value for regulars</p></div>
+              <div class="plan-price-row"><span class="plan-price" id="pp-monthly">₹1,699</span><span class="plan-period" id="pm-monthly">/ month</span><span class="plan-orig" id="orig-monthly"></span></div>
+              <div class="plan-divider"></div>
+              <div class="plan-feats">
+                <div class="plan-feat"><i class="ti ti-circle-check feat-yes"></i> 30 labelled daily sachets</div>
+                <div class="plan-feat"><i class="ti ti-circle-check feat-yes"></i> Pharmacist verification</div>
+                <div class="plan-feat"><i class="ti ti-circle-check feat-yes"></i> Priority delivery + tracking</div>
+                <div class="plan-feat"><i class="ti ti-circle-check feat-yes"></i> Caregiver dashboard</div>
+                <div class="plan-feat"><i class="ti ti-circle-check feat-yes"></i> Priority support</div>
+              </div>
+              <button class="plan-cta cta-primary">Get Monthly ↗</button>
+            </div>
+
+            <div class="plan-card" onclick="showPage('checkout')">
+              <div class="plan-icon pi-amber"><i class="ti ti-comet"></i></div>
+              <div><h3 class="plan-name">Quarterly</h3><p class="plan-tagline">Maximum savings</p></div>
+              <div class="plan-price-row"><span class="plan-price" id="pp-quarterly">₹4,599</span><span class="plan-period" id="pm-quarterly">/ quarter</span><span class="plan-orig" id="orig-quarterly"></span></div>
+              <div class="plan-divider"></div>
+              <div class="plan-feats">
+                <div class="plan-feat"><i class="ti ti-circle-check feat-yes"></i> 90 labelled daily sachets</div>
+                <div class="plan-feat"><i class="ti ti-circle-check feat-yes"></i> Pharmacist verification</div>
+                <div class="plan-feat"><i class="ti ti-circle-check feat-yes"></i> Priority delivery + tracking</div>
+                <div class="plan-feat"><i class="ti ti-circle-check feat-yes"></i> Caregiver dashboard</div>
+                <div class="plan-feat"><i class="ti ti-circle-check feat-yes"></i> Priority support</div>
+              </div>
+              <button class="plan-cta cta-ghost">Select Quarterly</button>
+            </div>
+          </div>
+
+          <h2 class="addons-title">Enhance your plan with add-ons</h2>
+          <div class="addons-grid">
+            <div class="addon-card" id="adn-1" onclick="togAddon('1')"><div class="addon-top"><div class="addon-icon ic-blue"><i class="ti ti-bell-ringing"></i></div><div class="addon-check"><i class="ti ti-check"></i></div></div><div class="addon-name">Smart Reminders</div><p class="addon-desc">Browser push + SMS alerts for every dose</p><div class="addon-price">+₹49 / month</div></div>
+            <div class="addon-card" id="adn-2" onclick="togAddon('2')"><div class="addon-top"><div class="addon-icon ic-green"><i class="ti ti-users"></i></div><div class="addon-check"><i class="ti ti-check"></i></div></div><div class="addon-name">Caregiver Access</div><p class="addon-desc">Share dashboard with up to 3 family members</p><div class="addon-price">+₹99 / month</div></div>
+            <div class="addon-card" id="adn-3" onclick="togAddon('3')"><div class="addon-top"><div class="addon-icon ic-amber"><i class="ti ti-qrcode"></i></div><div class="addon-check"><i class="ti ti-check"></i></div></div><div class="addon-name">QR Pack Labels</div><p class="addon-desc">Scan each sachet for full medicine info</p><div class="addon-price">+₹29 / month</div></div>
+          </div>
+
+          <h2 class="faq-title">Frequently asked questions</h2>
+          <div class="faq-list">
+            <div class="faq-item" onclick="togFaq(this)"><div class="faq-q"><span>Can I switch plans after subscribing?</span><i class="ti ti-chevron-down"></i></div><p class="faq-a">Yes — you can upgrade or downgrade anytime from your dashboard. Changes take effect at the next billing cycle.</p></div>
+            <div class="faq-item" onclick="togFaq(this)"><div class="faq-q"><span>What if my prescription changes?</span><i class="ti ti-chevron-down"></i></div><p class="faq-a">Upload a new prescription anytime. Our pharmacists will review it and update your pack contents before your next dispatch.</p></div>
+            <div class="faq-item" onclick="togFaq(this)"><div class="faq-q"><span>Can I pause or cancel my subscription?</span><i class="ti ti-chevron-down"></i></div><p class="faq-a">Absolutely. Pause for up to 3 months or cancel anytime — no questions asked. Cancellations before the 5th won't be charged for that cycle.</p></div>
+            <div class="faq-item" onclick="togFaq(this)"><div class="faq-q"><span>How are the sachets labelled?</span><i class="ti ti-chevron-down"></i></div><p class="faq-a">Each sachet is printed with your name, date, time of dose, and medicine names. QR codes are available as an add-on.</p></div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: CHECKOUT -->
+  <div id="page-checkout" class="page">
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="sb-logo" onclick="showPage('home')"><div class="logo-dot"><i class="ti ti-pill"></i></div>MediPack</div>
+        <div class="sb-section">Main</div>
+        <button class="sb-item" onclick="showPage('dashboard')"><i class="ti ti-layout-dashboard"></i> Dashboard</button>
+        <button class="sb-item" onclick="showPage('upload')"><i class="ti ti-file-medical"></i> Prescriptions <span class="sb-badge">1 new</span></button>
+        <button class="sb-item" onclick="showPage('plans')"><i class="ti ti-box"></i> My packs</button>
+        <button class="sb-item active" onclick="showPage('checkout')"><i class="ti ti-shopping-cart"></i> Orders</button>
+        <div class="sb-section">Account</div>
+        <button class="sb-item"><i class="ti ti-bell"></i> Reminders</button>
+        <button class="sb-item"><i class="ti ti-users"></i> Caregivers</button>
+        <button class="sb-item"><i class="ti ti-settings"></i> Settings</button>
+        <div class="sb-bottom"><div class="user-chip"><div class="avatar">AS</div><div><div class="user-name">Arjun Sharma</div><div class="user-role">Patient · Monthly plan</div></div></div></div>
+      </aside>
+
+      <div class="app-main">
+        <header class="co-nav">
+          <div class="co-steps">
+            <div class="co-step done"><div class="step-num">1</div> Plan</div>
+            <div class="step-sep"></div>
+            <div class="co-step active"><div class="step-num">2</div> Checkout</div>
+            <div class="step-sep"></div>
+            <div class="co-step"><div class="step-num">3</div> Confirmed</div>
+          </div>
+          <div class="secure-tag"><i class="ti ti-shield-lock"></i> 256-bit SSL</div>
+        </header>
+
+        <div class="co-body">
+          <div>
+            <div class="card" style="margin-bottom:1.25rem">
+              <div class="section-h"><i class="ti ti-map-pin"></i> Delivery address</div>
+              <div class="address-saved">
+                <input type="radio" class="addr-radio" checked>
+                <div class="addr-text">Flat 4B, Prestige Towers, MG Road<br>Bengaluru, Karnataka – 560001</div>
+                <span class="addr-label">Saved</span>
+              </div>
+              <button class="pill-btn" style="background:transparent; border:.5px solid var(--border2); color:var(--text-dim)"><i class="ti ti-plus"></i> Use a different address</button>
+            </div>
+
+            <div class="card" style="margin-bottom:1.25rem">
+              <div class="section-h"><i class="ti ti-credit-card"></i> Payment method</div>
+              <div class="pay-methods">
+                <div class="pay-method sel" id="pm-card" onclick="setPay('card')"><i class="ti ti-credit-card"></i>Card</div>
+                <div class="pay-method" id="pm-upi" onclick="setPay('upi')"><i class="ti ti-device-mobile"></i>UPI</div>
+                <div class="pay-method" id="pm-netbank" onclick="setPay('netbank')"><i class="ti ti-building-bank"></i>Net banking</div>
+                <div class="pay-method" id="pm-cod" onclick="setPay('cod')"><i class="ti ti-cash"></i>Cash on delivery</div>
+              </div>
+
+              <!-- Card Panel -->
+              <div class="card-panel show" id="panel-card">
+                <div class="field"><label for="co-cn">Name on card</label><input type="text" id="co-cn" placeholder="Arjun Sharma"><div class="field-err" id="co-cn-err">Please enter name on card</div></div>
+                <div class="field"><label for="co-cnum">Card number</label><input type="text" id="co-cnum" placeholder="4111  2222  3333  4444" oninput="fmtCard(this)"><div class="field-err" id="co-cnum-err">Enter a valid card number</div></div>
+                <div class="field-row">
+                  <div class="field"><label for="co-exp">Expiry</label><input type="text" id="co-exp" placeholder="MM / YY" oninput="fmtExp(this)"><div class="field-err" id="co-exp-err">Enter expiry date</div></div>
+                  <div class="field"><label for="co-cvv">CVV</label><input type="password" id="co-cvv" placeholder="•••" maxlength="3"><div class="field-err" id="co-cvv-err">Enter CVV</div></div>
+                </div>
+              </div>
+
+              <!-- UPI Panel -->
+              <div class="upi-panel" id="panel-upi">
+                <div class="field"><label for="co-upi">UPI ID</label><div class="upi-input-row"><input type="text" id="co-upi" placeholder="arjun@okaxis"><button class="btn-verify" onclick="verUpi()">Verify</button></div><div class="field-err" id="co-upi-err">Enter a valid UPI ID</div></div>
+                <p class="card-sub" style="margin-top:.5rem">Supports PhonePe, GPay, Paytm, BHIM</p>
+              </div>
+
+              <!-- Net Banking Panel -->
+              <div class="netbank-panel" id="panel-netbank">
+                <div class="bank-grid">
+                  <div class="bank-item" onclick="selBank(this)">SBI</div><div class="bank-item" onclick="selBank(this)">HDFC</div><div class="bank-item" onclick="selBank(this)">ICICI</div>
+                  <div class="bank-item" onclick="selBank(this)">Axis</div><div class="bank-item" onclick="selBank(this)">Kotak</div><div class="bank-item" onclick="selBank(this)">Other</div>
+                </div>
+              </div>
+
+              <!-- COD Panel -->
+              <div class="cod-panel" id="panel-cod"><p class="card-sub">Pay with cash when your pack is delivered. No extra charges.</p></div>
+            </div>
+
+            <div class="card">
+              <div class="section-h"><i class="ti ti-truck"></i> Delivery schedule</div>
+              <div class="info-list">
+                <div class="info-item"><i class="ti ti-circle-check"></i> First delivery: Friday, 23 May 2026</div>
+                <div class="info-item"><i class="ti ti-refresh"></i> Renews automatically on June 1, 2026</div>
+                <div class="info-item"><i class="ti ti-user-check"></i> Pharmacist review within 24 hours</div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="order-card">
+              <div class="section-h" style="margin-bottom:1.25rem"><i class="ti ti-shopping-bag"></i> Order summary</div>
+              <div class="order-plan-row">
+                <div class="order-plan-icon"><i class="ti ti-box"></i></div>
+                <div><div class="order-name" style="font-size:14px">Monthly Pack</div><div class="order-date">30 daily sachets · Auto-renews Jun 1</div></div>
+              </div>
+              <div class="order-lines">
+                <div class="order-line"><span>Monthly plan</span><span>`1,699</span></div>
+                <div class="order-line"><span>Smart Reminders</span><span>`49</span></div>
+                <div class="order-line"><span>Delivery fee</span><span style="color:var(--accent)">Free</span></div>
+                <div class="order-line"><span>GST (18%)</span><span>`314</span></div>
+                <div class="order-line" id="co-disc-row" style="color:var(--accent); display:none"><span>Coupon FIRST20</span><span>−₹340</span></div>
+                <div class="order-line total"><span>Total due</span><span id="co-total">₹2,062</span></div>
+              </div>
+              <div class="coupon-row">
+                <input type="text" id="co-coupon" placeholder="FIRST20">
+                <button class="btn-apply" onclick="applyCoupon()">Apply</button>
+              </div>
+              <div class="coupon-ok" id="co-coupon-ok"><i class="ti ti-circle-check"></i> FIRST20 applied — ₹340 off!</div>
+              <button class="btn-pay" style="margin-top:1.25rem" onclick="doPay()"><i class="ti ti-lock"></i> <span id="pay-btn-txt">Pay ₹2,062 securely</span></button>
+              <div class="secure-note"><i class="ti ti-shield-lock"></i> 256-bit SSL · PCI-DSS compliant</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Checkout Success Layout -->
+        <div class="checkout-success" id="co-success">
+          <div class="suc-icon" style="width:72px; height:72px; font-size:32px"><i class="ti ti-circle-check"></i></div>
+          <h2 class="suc-h" style="font-size:2rem">Order confirmed!</h2>
+          <p class="suc-sub">Your Monthly Pack is on its way. The pharmacist will review your prescription within 24 hours and dispatch your first pack by Friday.</p>
+          <div class="suc-order">
+            <div class="suc-detail"><span class="suc-detail-label">Order ID</span><span class="suc-detail-val">#ORD-2848</span></div>
+            <div class="suc-detail"><span class="suc-detail-label">Amount paid</span><span class="suc-detail-val" style="color:var(--accent)">₹2,062</span></div>
+            <div class="suc-detail"><span class="suc-detail-label">Est. delivery</span><span class="suc-detail-val">May 23, 2026</span></div>
+          </div>
+          <div class="suc-btns">
+            <button class="btn-primary" onclick="showPage('dashboard')">Go to dashboard</button>
+            <button class="btn-ghost" onclick="showPage('upload')">Upload prescription</button>
+          </div>
+        </div>
+
+      </div> <!-- Close .app-main -->
+    </div> <!-- Close .app-shell -->
+  </div> <!-- Close #page-checkout -->
+
+  <!-- App Mobile Navigation Bar -->
+  <div class="app-mobile-bar">
+    <button class="mob-item" onclick="showPage('home')"><i class="ti ti-home"></i>Home</button>
+    <button class="mob-item" onclick="showPage('dashboard')"><i class="ti ti-layout-dashboard"></i>Dashboard</button>
+    <button class="mob-item" onclick="showPage('upload')"><i class="ti ti-file-medical"></i>Rx</button>
+    <button class="mob-item" onclick="showPage('plans')"><i class="ti ti-box"></i>Plans</button>
+    <button class="mob-item" onclick="showPage('checkout')"><i class="ti ti-shopping-cart"></i>Checkout</button>
+  </div>
+
+  <script>
+  // ── Page routing ──────────────────────────────────────────
+  const pages={home:'page-home',register:'page-register',dashboard:'page-dashboard',upload:'page-upload',plans:'page-plans',checkout:'page-checkout'};
+  const pubPages=['home','register'];
+  function showPage(name){
+    Object.entries(pages).forEach(([k,id])=>{
+      const el=document.getElementById(id);
+      el.classList.remove('active');
+      el.style.display='none';
+    });
+    const el=document.getElementById(pages[name]);
+    el.style.display='block';
+    el.classList.add('active');
+    el.classList.remove('slide-up');
+    void el.offsetWidth;
+    el.classList.add('slide-up');
+    document.getElementById('pub-nav').style.display=pubPages.includes(name)?'flex':'none';
+    document.getElementById('mobile-menu').style.display='none';
+    document.getElementById('hamburger').classList.remove('open');
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  // ── Mobile menu ───────────────────────────────────────────
+  function toggleMenu(){
+    const m=document.getElementById('mobile-menu');
+    const h=document.getElementById('hamburger');
+    const open=m.style.display==='flex';
+    m.style.display=open?'none':'flex';
+    h.classList.toggle('open',!open);
+  }
+  function closeMenu(){
+    document.getElementById('mobile-menu').style.display='none';
+    document.getElementById('hamburger').classList.remove('open');
+  }
+
+  // ── Registration ──────────────────────────────────────────
+  function togglePw(id,iconId){
+    const i=document.getElementById(id);
+    const ic=document.getElementById(iconId);
+    i.type=i.type==='password'?'text':'password';
+    ic.className=i.type==='text'?'ti ti-eye-off':'ti ti-eye';
+  }
+  document.addEventListener('DOMContentLoaded',()=>{
+    const pw=document.getElementById('r-pw');
+    if(pw) pw.addEventListener('input',function(){
+      const v=this.value;let s=0;
+      if(v.length>=8)s++;if(/[A-Z]/.test(v))s++;if(/[0-9]/.test(v))s++;if(/[^A-Za-z0-9]/.test(v))s++;
+      const cols=['#ef4444','#f97316','#eab308','#2dd98a'];
+      for(let i=1;i<=4;i++) document.getElementById('rs'+i).style.background=i<=s?cols[s-1]:'rgba(255,255,255,0.07)';
+    });
+  });
+  function showErr(id,show){const e=document.getElementById(id);if(e){show?e.classList.add('show'):e.classList.remove('show')}}
+  function markF(id,v){const e=document.getElementById(id);if(e){e.classList.toggle('err',!v);e.classList.toggle('valid',v)}}
+  function regNext(){
+    const fn=document.getElementById('r-fname').value.trim();
+    const ln=document.getElementById('r-lname').value.trim();
+    const em=document.getElementById('r-email').value.trim();
+    const pw=document.getElementById('r-pw').value;
+    const cf=document.getElementById('r-cf').value;
+    const eok=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em);
+    let ok=true;
+    if(!fn){showErr('r-fname-err',true);markF('r-fname',false);ok=false}else{showErr('r-fname-err',false);markF('r-fname',true)}
+    if(!ln){showErr('r-lname-err',true);markF('r-lname',false);ok=false}else{showErr('r-lname-err',false);markF('r-lname',true)}
+    if(!eok){showErr('r-email-err',true);markF('r-email',false);ok=false}else{showErr('r-email-err',false);markF('r-email',true)}
+    if(pw.length<8){showErr('r-pw-err',true);markF('r-pw',false);ok=false}else{showErr('r-pw-err',false);markF('r-pw',true)}
+    if(pw!==cf||!cf){showErr('r-cf-err',true);markF('r-cf',false);ok=false}else{showErr('r-cf-err',false);markF('r-cf',true)}
+    if(!ok)return;
+    document.getElementById('r-step1').style.display='none';
+    document.getElementById('r-step2').style.display='block';
+    document.getElementById('r-seg1').classList.add('done');
+    document.getElementById('r-seg2').classList.add('active');
+  }
+  function regBack(){
+    document.getElementById('r-step2').style.display='none';
+    document.getElementById('r-step1').style.display='block';
+    document.getElementById('r-seg2').classList.remove('active');
+  }
+  function regSubmit(){
+    const ph=document.getElementById('r-phone').value.trim();
+    const ad=document.getElementById('r-addr').value.trim();
+    const ro=document.getElementById('r-role').value;
+    const te=document.getElementById('r-terms').checked;
+    let ok=true;
+    if(!/^\d{10}$/.test(ph.replace(/\s/g,''))){showErr('r-phone-err',true);ok=false}else showErr('r-phone-err',false);
+    if(!ad){showErr('r-addr-err',true);ok=false}else showErr('r-addr-err',false);
+    if(!ro){showErr('r-role-err',true);ok=false}else showErr('r-role-err',false);
+    if(!te){showErr('r-terms-err',true);ok=false}else showErr('r-terms-err',false);
+    if(!ok)return;
+    document.getElementById('r-step2').style.display='none';
+    document.getElementById('r-success').classList.add('show');
+    document.getElementById('r-seg2').classList.add('done');
+  }
+
+  // ── Dashboard ─────────────────────────────────────────────
+  function toggleDynamicReminders(){
+    const row=document.getElementById('db-vit');
+    const ico=document.getElementById('db-vit-icon');
+    if(row && ico) {
+      row.classList.add('taken-row');
+      ico.className='ti ti-circle-check taken-icon';
+      row.style.cursor='default';
+      row.onclick=null;
+    }
+    const sub=document.querySelector('#page-dashboard .topbar-sub');
+    if(sub) sub.textContent='Wednesday, 20 May 2026 · 4 of 4 doses taken today ✓';
+  }
+  function markTaken(){
+    toggleDynamicReminders();
+  }
+
+  // ── Upload Prescription ───────────────────────────────────
+  let hasFile=false;
+  function onDrag(e){e.preventDefault();document.getElementById('drop-zone').classList.add('drag')}
+  function offDrag(){document.getElementById('drop-zone').classList.remove('drag')}
+  function onDrop(e){e.preventDefault();offDrag();const f=e.dataTransfer.files[0];if(f)loadFile(f)}
+  function onFileSelect(e){const f=e.target.files[0];if(f)loadFile(f)}
+  function loadFile(f){
+    const ok=['image/jpeg','image/png','application/pdf'];
+    if(!ok.includes(f.type)){alert('Please upload a JPG, PNG, or PDF file.');return}
+    if(f.size>10*1024*1024){alert('File must be under 10MB.');return}
+    hasFile=true;
+    document.getElementById('file-name-el').textContent=f.name;
+    document.getElementById('file-size-el').textContent=(f.size/1024/1024).toFixed(1)+' MB';
+    document.getElementById('file-ico').className=f.type==='application/pdf'?'ti ti-file-text':'ti ti-photo';
+    document.getElementById('drop-zone').classList.add('has-file');
+    const prev=document.getElementById('file-preview');prev.classList.add('show');
+    showErr('up-file-err',false);
+    let w=0;const fill=document.getElementById('up-progress');
+    const t=setInterval(()=>{w=Math.min(w+Math.random()*18+8,100);fill.style.width=Math.round(w)+'%';if(w>=100)clearInterval(t)},80);
+  }
+  function removeFile(){
+    hasFile=false;
+    document.getElementById('file-preview').classList.remove('show');
+    document.getElementById('drop-zone').classList.remove('has-file');
+    document.getElementById('up-progress').style.width='0%';
+    document.getElementById('file-inp').value='';
+  }
+  function selDelivery(el){document.querySelectorAll('#page-upload .radio-item').forEach(r=>r.classList.remove('selected'));el.classList.add('selected')}
+  function submitRx(){
+    let ok=true;
+    if(!hasFile){showErr('up-file-err',true);ok=false}else showErr('up-file-err',false);
+    const doc=document.getElementById('up-doc').value.trim();
+    if(!doc){showErr('up-doc-err',true);ok=false}else showErr('up-doc-err',false);
+    const sc=document.getElementById('up-sched').value.trim();
+    if(!sc){showErr('up-sched-err',true);ok=false}else showErr('up-sched-err',false);
+    const dt=document.getElementById('up-date').value;
+    if(!dt){showErr('up-date-err',true);ok=false}else showErr('up-date-err',false);
+    if(!ok)return;
+    document.getElementById('up-success').classList.add('show');
+  }
+
+  // ── Subscription Plans ────────────────────────────────────
+  let annual=false;
+  const prices={weekly:{m:'₹499',a:'₹399',pm:'/ week'},monthly:{m:'₹1,699',a:'₹1,359',pm:'/ month'},quarterly:{m:'₹4,599',a:'₹3,679',pm:'/ quarter'}};
+  function toggleBilling(){
+    annual=!annual;
+    const tw=document.getElementById('billing-tog');tw.classList.toggle('on',annual);
+    document.getElementById('lbl-m').classList.toggle('active',!annual);
+    document.getElementById('lbl-a').classList.toggle('active',annual);
+    document.getElementById('save-el').style.opacity=annual?'1':'0.35';
+    ['weekly','monthly','quarterly'].forEach(p=>{
+      document.getElementById('pp-'+p).textContent=annual?prices[p].a:prices[p].m;
+      const orig=document.getElementById('orig-'+p);
+      if(orig) orig.textContent=annual?prices[p].m:'';
+    });
+  }
+  function togAddon(id){document.getElementById('adn-'+id).classList.toggle('sel')}
+  function togFaq(el){el.classList.toggle('open')}
+
+  // ── Checkout ──────────────────────────────────────────────
+  function setPay(m){
+    ['card','upi','netbank','cod'].forEach(id=>{
+      document.getElementById('pm-'+id).classList.toggle('sel',id===m);
+      const p=document.getElementById('panel-'+id);
+      if(p){p.style.display='none';p.classList.remove('show')}
+    });
+    const a=document.getElementById('panel-'+m);
+    if(a){a.style.display='block';a.classList.add('show')}
+  }
+  function selBank(el){document.querySelectorAll('.bank-item').forEach(b=>b.classList.remove('sel'));el.classList.add('sel')}
+  function fmtCard(el){let v=el.value.replace(/\D/g,'').slice(0,16);el.value=v.replace(/(.{4})/g,'$1  ').trim()}
+  function fmtExp(el){let v=el.value.replace(/\D/g,'');if(v.length>=3)v=v.slice(0,2)+' / '+v.slice(2,4);el.value=v}
+  function verUpi(){
+    const v=document.getElementById('co-upi').value;
+    const e=document.getElementById('co-upi-err');
+    if(!v.includes('@')){e.classList.add('show');return}
+    e.classList.remove('show');
+    document.getElementById('co-upi').style.borderColor='rgba(45,217,138,0.4)';
+  }
+  let couponApplied=false;
+  function applyCoupon(){
+    const v=document.getElementById('co-coupon').value.trim().toUpperCase();
+    const ok=document.getElementById('co-coupon-ok');
+    const dl=document.getElementById('co-disc-row');
+    if(v==='FIRST20'&&!couponApplied){
+      couponApplied=true;
+      ok.style.display='flex';ok.style.alignItems='center';ok.style.gap='5px';
+      dl.style.display='flex';
+      document.getElementById('co-total').textContent='₹1,722';
+      document.getElementById('pay-btn-txt').textContent='Pay ₹1,722 securely';
+    }
+  }
+  function doPay(){
+    const method=document.querySelector('.pay-method.sel')?.id?.replace('pm-','');
+    if(method==='card'){
+      let ok=true;
+      if(!document.getElementById('co-cn').value.trim()){showErr('co-cn-err',true);ok=false}else showErr('co-cn-err',false);
+      if(document.getElementById('co-cnum').value.replace(/\s/g,'').length<16){showErr('co-cnum-err',true);ok=false}else showErr('co-cnum-err',false);
+      if(!document.getElementById('co-exp').value.includes('/')){showErr('co-exp-err',true);ok=false}else showErr('co-exp-err',false);
+      if(!document.getElementById('co-cvv').value){showErr('co-cvv-err',true);ok=false}else showErr('co-cvv-err',false);
+      if(!ok)return;
+    }
+    document.getElementById('co-body').style.display='none';
+    const s=document.getElementById('co-success');s.classList.add('show');
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  // ── Init ──────────────────────────────────────────────────
+  showPage('home');
+  </script>
+</body>
+</html>
